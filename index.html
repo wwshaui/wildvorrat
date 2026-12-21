@@ -56,7 +56,7 @@ h1{font-size:44px}
     <div class="stat"><b id="sOld">–</b><small>ältestes Paket</small></div>
   </div>
   <div class="split" id="split"></div>
-  <div class="hb"><button class="tedit" id="tEdit" type="button">Einstellungen</button><button class="tedit" id="bak" type="button">Sichern</button></div>
+  <div class="hb"><button class="tedit" id="tEdit" type="button">Einstellungen</button><button class="tedit" id="bak" type="button">Sichern</button><button class="tedit" id="info" type="button">Info</button></div>
   <p class="bst" id="bst"></p>
   <div class="lege" id="lege"></div>
 </div></header>
@@ -220,8 +220,35 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <button class="save" type="submit">Speichern</button>
 </form></dialog>
 
+<style>
+.ib{padding:16px 16px 22px}
+.ib h3{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:18px 0 4px}
+.ib p{margin:0}
+.ib ol{margin:0;padding-left:22px}
+.ib li{margin:4px 0}
+.ib .ver{color:var(--mut);font-size:13px;margin-top:18px}
+</style>
+<dialog id="dlgI"><div class="ib">
+  <div class="fh"><h2>Wildvorrat</h2><button type="button" class="x" id="infoX" aria-label="Schließen">×</button></div>
+  <h3>Wofür</h3>
+  <p>Überblick, welches Wildbret in welcher Truhe liegt – ohne Suchen und Kramen.</p>
+  <h3>Warum</h3>
+  <p>Ältestes zuerst verbrauchen, nichts vergessen und sehen, wie viel ein Stück gebracht hat.</p>
+  <h3>So geht’s</h3>
+  <ol>
+    <li><b>+ Stück zerwirkt:</b> Wildart und Truhe wählen, Gewicht aufgebrochen eintragen (freiwillig). Unbrauchbares mit − abziehen, Rest einlagern.</li>
+    <li><b>+ Einzelpaket:</b> für Extras wie Wurst oder Leber.</li>
+    <li><b>Raus:</b> beim Entnehmen antippen. Vertippt? „Rückgängig“.</li>
+    <li>Ältestes steht oben. Der Farbpunkt zeigt das Jagdjahr – gleichen Punkt auf den Beutel kleben.</li>
+    <li><b>Sichern</b> legt eine Datei auf Google Drive. Die Daten liegen sonst nur in diesem Handy.</li>
+  </ol>
+  <p class="hint">Gewichte und Verwertung sind Schätzwerte. Die Richtwerte änderst du unter Einstellungen.</p>
+  <p class="ver" id="ver"></p>
+</div></dialog>
+
 <script>
 {
+const VERSION='0.2';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -491,6 +518,9 @@ function setOpen(){
   $('dlgT').showModal();
 }
 $('tEdit').addEventListener('click',setOpen);
+$('ver').textContent='Version '+VERSION;
+$('info').addEventListener('click',()=>$('dlgI').showModal());
+$('infoX').addEventListener('click',()=>$('dlgI').close());
 $('frmT').addEventListener('input',e=>{
   const d=e.target.dataset;
   if(d.ti!==undefined)TD[+d.ti].n=e.target.value;
@@ -631,6 +661,7 @@ render();
     render();
   });
   renderBak();
+  if(!STORE.meta.info&&!Object.keys(STORE.pakete).length){STORE.meta.info=1;persist();$('dlgI').showModal()}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
