@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wildvorrat</title>
+<meta name="theme-color" content="#1c2a1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wildvorrat">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11160f);--ink:light-dark(#17201a,#edf1ea);--mut:light-dark(#566359,#a2ad9e);--line:light-dark(#e1e5de,#283124);--card:light-dark(#f3f5f0,#192016);--band:#1c2a1e;--acc:#ff6b1a;--on:#1a1208}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.chip{flex:none;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#f3f1ea;padding:14px 0 18px}
+h1{font-size:44px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stat b{display:block;font:700 38px/1 "Barlow Condensed",sans-serif}
+.stat small{color:#c4cbbe;font-size:14px}
+.split{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px;font-size:20px;color:#e6e9e1}
+.split b{color:var(--acc);font-weight:700}
+.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tedit{height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:none;color:#f3f1ea;font-weight:600}
+.bst{margin:8px 0 0;font-size:14px;color:#c4cbbe}
+.bst.warn{color:var(--acc);font-weight:600}
+.lege{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:14px;font-size:14px;color:#c4cbbe}
+.lege .dot{box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+</style>
+<header><div class="wrap">
+  <h1>Wildvorrat</h1>
+  <div class="stats">
+    <div class="stat"><b id="sPak">–</b><small>Pakete drin</small></div>
+    <div class="stat"><b id="sKg">–</b><small>kg gesamt (ca.)</small></div>
+    <div class="stat"><b id="sOld">–</b><small>ältestes Paket</small></div>
+  </div>
+  <div class="split" id="split"></div>
+  <div class="hb"><button class="tedit" id="tEdit" type="button">Einstellungen</button><button class="tedit" id="bak" type="button">Sichern</button></div>
+  <p class="bst" id="bst"></p>
+  <div class="lege" id="lege"></div>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0 8px}
+.q{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff0e6,#2b1d12);font-size:15px}
+</style>
+<div class="bar"><div class="wrap">
+  <input id="q" class="q" type="search" placeholder="Suchen: Keule, Toplader, Notiz …" aria-label="Suchen">
+  <div class="chips" id="fOrt" hidden></div>
+  <div class="chips" id="fArt"></div>
+  <p class="note" id="msg" hidden></p>
+</div></div>
+
+<style>
+main{padding:4px 16px 130px}
+.grp{margin-top:22px}
+.gh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.gh h2{font-size:30px}
+.gh span{color:var(--mut);font-size:15px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.main{flex:1;background:none;border:0;padding:6px 0;text-align:start}
+.t,.m{display:block}
+.t{font-weight:600;font-size:17px}
+.m{color:var(--mut);font-size:14px}
+.tag{display:inline-block;padding:0 8px;border-radius:6px;background:var(--acc);color:var(--on);font-size:13px;font-weight:600;margin-left:8px;vertical-align:2px}
+.out{flex:none;height:44px;min-width:72px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:none;font-weight:600}
+.out:hover{background:var(--ink);color:var(--bg)}
+.empty{padding:56px 0;text-align:center;color:var(--mut);font-size:17px}
+details{margin-top:40px;border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.out:disabled{opacity:.4;cursor:default;background:none;color:inherit}
+</style>
+<main class="wrap">
+  <div id="list"><p class="empty">Wird geladen …</p></div>
+  <details><summary id="histSum">Entnommen</summary><div id="histList"></div></details>
+</main>
+
+<style>
+.acts{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 12px}
+.acts .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+.acts button{height:56px;padding:0 8px;border-radius:12px;font:700 21px/1 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pri{border:0;background:var(--acc);color:var(--on)}
+.sec{border:2px solid var(--ink);background:none}
+.toast{position:fixed;left:16px;right:16px;bottom:88px;margin:0 auto;max-width:480px;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--band);color:#f3f1ea;padding:8px 8px 8px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast button{flex:none;height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600}
+</style>
+<div class="acts"><div class="wrap"><button class="pri" id="addSt">+ Stück zerwirkt</button><button class="sec" id="add">+ Einzelpaket</button></div></div>
+<div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button id="undo">Rückgängig</button></div>
+
+<style>
+dialog{width:100%;max-width:560px;max-height:94vh;overflow:auto;margin:auto auto 0;border:0;border-radius:16px 16px 0 0;padding:0;background:var(--bg);color:var(--ink)}
+@media(min-width:600px){dialog{margin:auto;border-radius:16px}}
+dialog::backdrop{background:rgba(10,14,10,.55)}
+form{padding:16px 16px 20px}
+.fh{display:flex;justify-content:space-between;align-items:center}
+.fh h2{font-size:32px}
+.x{width:44px;height:44px;border:0;background:none;font-size:28px;line-height:1}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.in{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:24px;line-height:1}
+.step output{min-width:2ch;text-align:center;font:700 28px/1 "Barlow Condensed",sans-serif}
+.save{width:100%;height:56px;margin-top:20px;border:0;border-radius:12px;background:var(--acc);color:var(--on);font:700 23px/1 "Barlow Condensed",sans-serif}
+.del{width:100%;height:46px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:none;color:light-dark(#b42318,#ff8a80);font-weight:600}
+</style>
+<dialog id="dlg"><form id="frm">
+  <div class="fh"><h2 id="fTitle">Einlagern</h2><button type="button" class="x" id="close" aria-label="Schließen">×</button></div>
+  <fieldset><legend>Wildart</legend><div class="opts" id="oArt"></div></fieldset>
+  <fieldset><legend>Teilstück</legend><div class="opts" id="oTeil"></div></fieldset>
+  <div class="two">
+    <div><label class="l" for="kg">Gewicht je Paket (kg)</label><input class="in" id="kg" inputmode="decimal" placeholder="z. B. 1,2" autocomplete="off"></div>
+    <div id="anzBox"><span class="l">Anzahl Pakete</span><div class="step"><button type="button" id="minus" aria-label="Ein Paket weniger">−</button><output id="anz">1</output><button type="button" id="plus" aria-label="Ein Paket mehr">+</button></div></div>
+  </div>
+  <fieldset><legend>Truhe</legend><div class="opts" id="oOrt"></div></fieldset>
+  <div class="two">
+    <div><label class="l" for="dat">Eingefroren am</label><input class="in" id="dat" type="date"></div>
+    <div><label class="l" for="not">Notiz</label><input class="in" id="not" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
+  </div>
+  <button class="save" id="save" type="submit">Einlagern</button>
+  <button class="del" id="del" type="button" hidden>Löschen</button>
+</form></dialog>
+
+<style>
+.pr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pr .n{flex:1;font-weight:600;font-size:17px}
+.pr .n small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+.pr .tag{margin-left:6px}
+.sum{margin:12px 0 0;padding:14px;border-radius:10px;background:var(--card);border-left:6px solid var(--acc);font:700 24px/1.2 "Barlow Condensed",sans-serif}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.g5 .in{padding:0 4px;text-align:center}
+.gl{font-size:13px;font-weight:600;color:var(--mut);text-align:center;line-height:1.2;align-items:end;padding-bottom:4px}
+.sr{padding:8px 0;border-bottom:1px solid var(--line)}
+.sr b{display:block;margin-bottom:4px}
+#frmT fieldset{margin-top:22px}
+legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
+.rw{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.rwg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.rwg label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-weight:600;font-size:15px}
+.rwg small{color:var(--mut);font-weight:400;font-size:13px}
+.ghost{width:100%;height:46px;margin:10px 0 12px;border:1px solid var(--line);border-radius:12px;background:none;font-weight:600}
+.lbtn{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.bigb{height:52px;border:0;background:var(--acc);color:var(--on);font:700 21px/1 "Barlow Condensed",sans-serif}
+.hint{color:var(--mut);font-size:13px;margin:10px 0 0}
+</style>
+<dialog id="dlgS"><form id="frmS">
+  <div class="fh"><h2>Stück zerwirkt</h2><button type="button" class="x" aria-label="Schließen">×</button></div>
+  <fieldset><legend>Wildart</legend><div class="opts" id="sArt"></div></fieldset>
+  <fieldset><legend>Truhe</legend><div class="opts" id="sOrt"></div></fieldset>
+  <div class="two">
+    <div><label class="l" for="sW">Gewicht aufgebrochen (kg)</label><input class="in" id="sW" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
+    <div><label class="l" for="sDat">Eingefroren am</label><input class="in" id="sDat" type="date"></div>
+  </div>
+  <fieldset><legend class="big">Pakete je Teilstück – Unbrauchbares abziehen</legend><div id="sRows"></div></fieldset>
+  <p class="sum" id="sSum"></p>
+  <details class="rw" id="rwBox"><summary id="rwSum">Richtwerte ändern</summary>
+    <div class="rwg">
+      <label>Ausbeute gesamt %<small>Wildbret mit Knochen vom Gewicht aufgebrochen</small><input class="in" id="rw-ges" inputmode="decimal"></label>
+      <label>Rücken %<input class="in" id="rw-r" inputmode="decimal"></label>
+      <label>Keulen (beide) %<input class="in" id="rw-k" inputmode="decimal"></label>
+      <label>Blätter (beide) %<input class="in" id="rw-b" inputmode="decimal"></label>
+      <label>Hals, Rippen, Bauch %<input class="in" id="rw-h" inputmode="decimal"></label>
+    </div>
+    <p class="hint" id="rwNote"></p>
+    <button type="button" class="ghost" id="rwReset">Standardwerte wiederherstellen</button>
+  </details>
+  <div style="margin-top:14px"><label class="l" for="sNot">Notiz (optional)</label><input class="in" id="sNot" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
+  <button class="save" id="sSave" type="submit">Einlagern</button>
+  <p class="hint">Gewichte und Verwertung sind Schätzwerte. Standard für jede Wildart ist eine Beispielrechnung für ein Schmalreh: 16 kg aufgebrochen ergeben 11,7 kg Wildbret mit Knochen (73 %), davon Rücken 19 %, Keulen 43 %, Blätter 18 %, Hals mit Rippen und Bauch 20 %. Hals, Rippen, Gulasch und Hack zählen zusammen.</p>
+</form></dialog>
+
+<dialog id="dlgT"><form id="frmT">
+  <div class="fh"><h2>Einstellungen</h2><button type="button" class="x" aria-label="Schließen">×</button></div>
+  <fieldset><legend class="big">Sicherung auf Google Drive</legend>
+  <p class="hint" id="bInfo" style="font-size:15px;color:inherit"></p>
+  <button type="button" class="ghost bigb" id="bSave">Jetzt sichern</button>
+  <label class="ghost lbtn" for="bFile">Sicherung laden</label><input type="file" id="bFile" class="vh" accept=".json,application/json,text/plain">
+  <div id="bConf" hidden><p class="note" id="bConfT"></p><button type="button" class="del" id="bYes">Alle Daten ersetzen</button><button type="button" class="ghost" id="bNo">Abbrechen</button></div>
+  <p class="hint">Sichern öffnet das Teilen-Menü: „In Dateien sichern“ → Google Drive → Ordner wählen → Sichern. Laden: Datei auf Google Drive auswählen. Die Daten liegen sonst nur in diesem Handy.</p></fieldset>
+  <fieldset><legend class="big">Truhen</legend>
+  <div id="tRows"></div>
+  <button type="button" class="ghost" id="tAdd">+ Truhe hinzufügen</button>
+  <p class="hint">Eine Truhe lässt sich erst löschen, wenn keine Pakete mehr drin sind.</p></fieldset>
+  <fieldset><legend class="big">Wildarten</legend>
+  <div id="aRows"></div>
+  <button type="button" class="ghost" id="aAdd">+ Wildart hinzufügen</button>
+  <p class="hint">Eine Wildart mit Paketen lässt sich nicht umbenennen oder löschen.</p></fieldset>
+  <fieldset><legend class="big">Richtwerte je Wildart (%)</legend>
+  <div id="rwRows"></div>
+  <p class="hint">Ausbeute: Wildbret mit Knochen vom Gewicht aufgebrochen. Die Teilstücke rechnet die App anteilig auf 100 % um.</p></fieldset>
+  <fieldset><legend class="big">Vorschlag bei „Stück zerwirkt“</legend>
+  <div id="zRows"></div></fieldset>
+  <fieldset><legend class="big">Alte Pakete</legend>
+  <div class="two" style="margin-top:0"><div><label class="l" for="setWarn">Markieren ab (Monaten)</label><input class="in" id="setWarn" inputmode="numeric" autocomplete="off"></div></div></fieldset>
+  <button class="save" type="submit">Speichern</button>
+</form></dialog>
+
+<script>
+{
+/* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
+const KEY='wildvorrat-v1';
+let STORE={};
+try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
+if(!STORE.pakete||typeof STORE.pakete!=='object')STORE.pakete={};
+if(!STORE.einst||typeof STORE.einst!=='object')STORE.einst={};
+if(!STORE.meta||typeof STORE.meta!=='object')STORE.meta={};
+const subs={col:[],doc:{}};
+const clone=v=>JSON.parse(JSON.stringify(v));
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(STORE));return true}catch(e){msg('Speichern im Handy hat nicht geklappt. Bitte jetzt sichern.');return false}}
+function changed(){STORE.meta.geaendert=Date.now();persist();renderBak()}
+function emitCol(){const docs=Object.entries(STORE.pakete).map(([id,v])=>({id,exists:true,data:()=>v,metadata:{fromCache:false}}));for(const f of subs.col)f({docs,metadata:{fromCache:false}})}
+function emitDoc(k){const has=Object.prototype.hasOwnProperty.call(STORE.einst,k);for(const f of subs.doc[k]||[])f({exists:has,data:()=>has?STORE.einst[k]:undefined,metadata:{fromCache:false}})}
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const localDb={
+  collection(){return{
+    doc(id){id=id||newId();return{id,
+      set:async v=>{STORE.pakete[id]=clone(v);changed();emitCol()},
+      update:async v=>{if(!STORE.pakete[id])throw {code:'invalid_argument'};STORE.pakete[id]={...STORE.pakete[id],...clone(v)};changed();emitCol()},
+      delete:async()=>{delete STORE.pakete[id];changed();emitCol()}}},
+    onSnapshot(f){subs.col.push(f);setTimeout(emitCol,0);return()=>{}}}},
+  doc(path){const k=path.split('/')[1];return{
+    set:async v=>{STORE.einst[k]=clone(v);changed();emitDoc(k)},
+    onSnapshot(f){(subs.doc[k]=subs.doc[k]||[]).push(f);setTimeout(()=>emitDoc(k),0);return()=>{}}}}
+};
+
+/* ---------- App ---------- */
+const ARTEN0=['Reh','Schwarzwild','Rotwild','Damwild','Sonstiges'];
+let ARTEN=[...ARTEN0];
+let SET={satz:{},warn:12},setRef=null;
+function applySet(d){const a=d&&Array.isArray(d.arten)?d.arten.filter(x=>typeof x==='string'&&x):[];SET={satz:d&&d.satz&&typeof d.satz==='object'?d.satz:{},warn:d&&+d.warn>0?Math.round(+d.warn):12};ARTEN=a.length?a:[...ARTEN0]}
+const satzN=(t,n)=>typeof SET.satz[t]==='number'?SET.satz[t]:n;
+const TEILE=['Rücken','Keule','Blatt','Hals','Filet','Rippe/Bauch','Gulasch','Hack','Wurst','Leber','Ganz','Sonstiges'];
+const KLEIN=['Hase','Fasan','Ente'];
+const DEF={ges:73,r:19,k:43,b:18,h:20};
+const MAXU={Rücken:1,Keule:2,Blatt:2,Rest:1};
+const SATZ=[['Rücken',1,'Rücken'],['Keule',2,'Keule'],['Blatt',2,'Blatt'],['Hals',1,'Rest'],['Rippe/Bauch',1,'Rest'],['Gulasch',0,'Rest'],['Hack',0,'Rest']];
+let TRU=[{id:'Stand',n:'Standtruhe'},{id:'Toplader',n:'Toplader'}],truRef=null,TD=[];
+let ORTE=TRU.map(t=>t.id);
+const nm=id=>{const t=TRU.find(t=>t.id===id);return t?t.n:(id||'')};
+const wo=x=>nm(x.ort);
+const COL=['#e5484d','#3e7bfa','#f5c400','#9b6bff'];
+const COLN=['rot','blau','gelb','violett'];
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parts=s=>String(s||'').split('-').map(Number);
+const monat=s=>{const [y,m]=parts(s);return y&&m?MON[m-1]+' '+String(y).slice(2):'–'};
+const datum=s=>{const [y,m,d]=parts(s);return y?pad(d)+'.'+pad(m)+'.'+String(y).slice(2):''};
+const tsDatum=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2)};
+const jj=s=>{const [y,m]=parts(s);return m>=4?y:y-1};
+const ci=y=>((y%4)+4)%4;
+const jjName=y=>pad(y%100)+'/'+pad((y+1)%100);
+const alter=s=>{const [y,m,d]=parts(s);const t=new Date();let a=(t.getFullYear()-y)*12+(t.getMonth()+1-m);if(t.getDate()<d)a--;return a};
+const kg=g=>(g/1000).toLocaleString('de-DE',{maximumFractionDigits:1});
+const sum=r=>r.reduce((a,x)=>a+(+x.g||0),0);
+const parseKg=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?Math.round(n*1000):0};
+const order=a=>{const i=ARTEN.indexOf(a);return i<0?99:i};
+
+let items=new Map();
+let col=null,ro=false,loaded=false;
+let fOrt='Alle',fArt='Alle',q='';
+let edit=null,delArm=false,undoFn=null,tt=0;
+let form={art:'Reh',teil:'Keule',ort:'Stand',anz:1};
+try{const s=JSON.parse(localStorage.getItem('wt-last')||'{}');if(ARTEN.includes(s.art))form.art=s.art;if(typeof s.ort==='string')form.ort=s.ort}catch(e){}
+
+function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
+
+function row(x){
+  const a=alter(x.datum);
+  const meta=[monat(x.datum),esc(wo(x)),esc(x.notiz)].filter(Boolean).join(' · ');
+  return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${x.g?' · '+(x.gs?'ca. ':'')+kg(x.g)+' kg':''}${a>=SET.warn?'<span class="tag">'+(SET.warn===12?'über 1 Jahr':'ab '+SET.warn+' Monaten')+'</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Raus</button></div>`;
+}
+
+function render(){
+  const all=[...items.values()];
+  const inn=all.filter(x=>!x.raus);
+  $('sPak').textContent=inn.length;
+  $('sKg').textContent=kg(sum(inn));
+  const old=inn.reduce((a,x)=>!a||x.datum<a?x.datum:a,'');
+  $('sOld').textContent=old?monat(old):'–';
+  const yrs=[...new Set(inn.map(x=>jj(x.datum)))].filter(y=>y>0).sort();
+  $('lege').innerHTML=yrs.length?'<span>Farbpunkt je Jagdjahr:</span>'+yrs.map(y=>`<span><i class="dot" style="background:${COL[ci(y)]}"></i>${jjName(y)} ${COLN[ci(y)]}</span>`).join(''):'';
+
+  $('split').innerHTML=inn.length?ORTE.map(o=>{const r=inn.filter(x=>x.ort===o);return `<span><b>${esc(nm(o))}</b> ${r.length} ${r.length===1?'Paket':'Pakete'} · ${kg(sum(r))} kg</span>`}).join(''):'';
+  const os=ORTE.filter(o=>inn.some(x=>x.ort===o));
+  if(fOrt!=='Alle'&&!os.includes(fOrt))fOrt='Alle';
+  $('fOrt').hidden=!os.length;
+  $('fOrt').innerHTML=os.length?['Alle',...os].map(o=>`<button class="chip" data-g="${esc(o)}" aria-pressed="${o===fOrt}">${o==='Alle'?(ORTE.length===2?'Beide Truhen ':'Alle Truhen ')+inn.length:esc(nm(o))+' '+inn.filter(x=>x.ort===o).length}</button>`).join(''):'';
+  const inO=inn.filter(x=>fOrt==='Alle'||x.ort===fOrt);
+  const arts=[...new Set(inO.map(x=>x.art))].sort((a,b)=>order(a)-order(b));
+  if(fArt!=='Alle'&&!arts.includes(fArt))fArt='Alle';
+  $('fArt').innerHTML=arts.length?['Alle',...arts].map(a=>`<button class="chip" data-a="${esc(a)}" aria-pressed="${a===fArt}">${a==='Alle'?'Alle Wildarten '+inO.length:esc(a)+' '+inO.filter(x=>x.art===a).length}</button>`).join(''):'';
+
+  const ql=q.trim().toLowerCase();
+  const vis=inO.filter(x=>(fArt==='Alle'||x.art===fArt)&&(!ql||[x.art,x.teil,x.notiz,wo(x)].join(' ').toLowerCase().includes(ql)))
+    .sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:(+a.nr||0)-(+b.nr||0));
+  if(!loaded&&!items.size){$('list').innerHTML='<p class="empty">Wird geladen …</p>'}
+  else if(!vis.length){$('list').innerHTML=`<p class="empty">${inn.length?'Nichts gefunden.':'Die Truhen sind leer.<br>Tippe auf „+ Stück zerwirkt“ oder „+ Einzelpaket“.'}</p>`}
+  else{
+    const groups=[...new Set(vis.map(x=>x.art))].sort((a,b)=>order(a)-order(b));
+    $('list').innerHTML=groups.map(a=>{const r=vis.filter(x=>x.art===a);return `<section class="grp"><div class="gh"><h2>${esc(a)}</h2><span>${r.length} ${r.length===1?'Paket':'Pakete'} · ${kg(sum(r))} kg</span></div>${r.map(row).join('')}</section>`}).join('');
+  }
+
+  const outs=all.filter(x=>x.raus).sort((a,b)=>a.raus<b.raus?1:a.raus>b.raus?-1:0);
+  $('histSum').textContent=`Entnommen (${outs.length})`;
+  $('histList').innerHTML=outs.length?outs.slice(0,60).map(x=>`<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}"></i><div class="main"><span class="t">${esc(x.art)} · ${esc(x.teil)}${x.g?' · '+kg(x.g)+' kg':''}</span><span class="m">entnommen am ${datum(x.raus)}${x.ort?' · '+esc(nm(x.ort)):''}</span></div><button class="out" data-back="${esc(x.id)}">Zurück</button></div>`).join(''):'<p class="m">Noch nichts entnommen.</p>';
+}
+
+function fail(e){msg('Speichern hat nicht geklappt. Bitte gleich nochmal versuchen.')}
+const chain=new Map();
+function write(id,fn){
+  const run=async()=>{try{await fn()}catch(e){fail(e)}};
+  const p=(chain.get(id)||Promise.resolve()).then(run);chain.set(id,p);return p;
+}
+const live=()=>col&&!ro;
+const body=x=>{const b={...x};delete b.id;return b};
+
+function setRaus(id,val){
+  const x=items.get(id);if(!x)return;
+  items.set(id,{...x,raus:val});render();
+  write(id,()=>live()?col.doc(id).update({raus:val}):null);
+}
+
+function toast(t,u){
+  $('toastT').textContent=t;$('undo').hidden=!u;undoFn=u||null;$('toast').hidden=false;
+  clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true},6000);
+}
+
+function opts(){
+  $('oArt').innerHTML=ARTEN.map(a=>`<button type="button" class="chip" data-fa="${esc(a)}">${esc(a)}</button>`).join('');
+  $('oTeil').innerHTML=TEILE.map(t=>`<button type="button" class="chip" data-ft="${t}">${t}</button>`).join('');
+  $('oOrt').innerHTML=ORTE.map(o=>`<button type="button" class="chip" data-fo="${esc(o)}">${esc(nm(o))}</button>`).join('');
+}
+function sync(){
+  for(const [k,v] of [['fa',form.art],['ft',form.teil],['fo',form.ort]])
+    for(const b of $('frm').querySelectorAll('[data-'+k+']'))b.setAttribute('aria-pressed',b.dataset[k]===v);
+  $('anz').textContent=form.anz;
+  $('save').textContent=edit?'Speichern':form.anz>1?form.anz+' Pakete einlagern':'Einlagern';
+}
+function openForm(id){
+  const x=id?items.get(id):null;
+  opts();if(!ORTE.includes(form.ort))form.ort=ORTE[0];
+  edit=x?id:null;delArm=false;
+  if(x){form={...form,art:x.art,teil:x.teil,ort:ORTE.includes(x.ort)?x.ort:form.ort,anz:1};$('kg').value=x.g?String(x.g/1000).replace('.',','):'';$('dat').value=x.datum||today();$('not').value=x.notiz||''}
+  else{form.anz=1;$('kg').value='';$('dat').value=today();$('not').value=''}
+  $('fTitle').textContent=x?'Paket bearbeiten':'Einlagern';
+  $('anzBox').hidden=!!x;$('del').hidden=!x;$('del').textContent='Löschen';
+  sync();$('dlg').showModal();
+}
+
+let S={art:'Reh',ort:'Stand',rows:[]};
+let RW={},rwRef=null;
+const rw=a=>{const o={...DEF},x=RW[a];if(x&&typeof x==='object')for(const k of ['ges','r','k','b','h'])if(typeof x[k]==='number'&&isFinite(x[k]))o[k]=x[k];return o};
+const RWK=['ges','r','k','b','h'];
+function satz(){S.rows=KLEIN.includes(S.art)?[{t:'Ganz',n:1,d:1,g:''}]:SATZ.map(([t,n,g])=>{n=satzN(t,n);return {t,n,d:n,g}})}
+function calc(){
+  const W=parseKg($('sW').value),v=rw(S.art),T=(v.r+v.k+v.b+v.h)||1,grp={};
+  const U={Rücken:v.r/T,Keule:v.k/T/2,Blatt:v.b/T/2,Rest:v.h/T};
+  for(const r of S.rows)if(r.g)grp[r.g]=(grp[r.g]||0)+r.n;
+  let kept=0;
+  for(const g in MAXU)kept+=U[g]*Math.min(grp[g]||0,MAXU[g]);
+  const wb=W*v.ges/100;
+  for(const r of S.rows)r.w=wb&&r.g&&r.n?Math.round(wb*U[r.g]*Math.min(grp[r.g],MAXU[r.g])/grp[r.g]):0;
+  const bags=S.rows.reduce((a,r)=>a+r.n,0);
+  const pct=KLEIN.includes(S.art)?(bags?100:0):Math.round(kept*100);
+  return {W,bags,pct,g:S.rows.reduce((a,r)=>a+r.w*r.n,0)};
+}
+function sRows(){
+  $('sRows').innerHTML=S.rows.map((r,i)=>`<div class="pr"><div class="n">${r.t}<small id="sw${i}"></small></div><div class="step"><button type="button" data-sm="${i}" aria-label="${r.t} weniger">−</button><output id="sn${i}">${r.n}</output><button type="button" data-sp="${i}" aria-label="${r.t} mehr">+</button></div></div>`).join('');
+}
+function sSync(){
+  for(const [k,v] of [['sa',S.art],['so',S.ort]])for(const b of $('frmS').querySelectorAll('[data-'+k+']'))b.setAttribute('aria-pressed',b.dataset[k]===v);
+  const c=calc();
+  S.rows.forEach((r,i)=>{$('sn'+i).textContent=r.n;const f=r.d-r.n;$('sw'+i).innerHTML=(r.w&&r.n?'je ca. '+kg(r.w)+' kg':'')+(f>0?`<span class="tag">${f} weg</span>`:'')});
+  const weg=S.rows.filter(r=>r.n<r.d).map(r=>(r.d-r.n)+'× '+r.t);
+  $('sSum').textContent=`${c.bags} ${c.bags===1?'Paket':'Pakete'}`+(c.W&&c.g?` · ca. ${kg(c.g)} kg`:'')+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`)+(weg.length?` · weg: ${weg.join(', ')}`:'');
+  $('sSave').textContent=c.bags?`${c.bags} ${c.bags===1?'Paket':'Pakete'} einlagern`:'Nichts einzulagern';
+  $('sSave').disabled=!c.bags;
+}
+function rwFill(){
+  const v=rw(S.art);
+  for(const k of RWK){const i=$('rw-'+k);if(document.activeElement!==i)i.value=String(v[k]).replace('.',',')}
+  rwNoteSet();
+}
+function rwNoteSet(){
+  const v=rw(S.art),t=Math.round((v.r+v.k+v.b+v.h)*10)/10,eig=!!RW[S.art];
+  $('rwSum').textContent=`Richtwerte für ${S.art} ändern`+(eig?' (eigene Werte)':' (Standard)');
+  $('rwNote').textContent=t===100?'Teilstücke zusammen: 100 %.':`Teilstücke zusammen: ${String(t).replace('.',',')} %. Die App rechnet sie anteilig auf 100 % um.`;
+}
+function rwRead(){
+  const v={};
+  for(const k of RWK){const n=parseFloat($('rw-'+k).value.replace(',','.'));v[k]=isFinite(n)?Math.min(100,Math.max(0,n)):DEF[k]}
+  return v;
+}
+function rwSave(){
+  const data={...RW};
+  write('rw',()=>rwRef&&!ro?rwRef.set(data):null);
+}
+function openStueck(){
+  S.art=ARTEN.includes(form.art)?form.art:ARTEN[0];S.ort=ORTE.includes(form.ort)?form.ort:ORTE[0];satz();
+  $('sArt').innerHTML=ARTEN.map(a=>`<button type="button" class="chip" data-sa="${esc(a)}">${esc(a)}</button>`).join('');
+  $('sOrt').innerHTML=ORTE.map(o=>`<button type="button" class="chip" data-so="${esc(o)}">${esc(nm(o))}</button>`).join('');
+  $('sW').value='';$('sDat').value=today();$('sNot').value='';
+  sRows();rwFill();sSync();$('dlgS').showModal();
+}
+$('addSt').addEventListener('click',openStueck);
+$('sW').addEventListener('input',sSync);
+$('rwBox').addEventListener('input',e=>{if(!e.target.id.startsWith('rw-'))return;RW={...RW,[S.art]:rwRead()};rwNoteSet();sSync()});
+$('rwBox').addEventListener('change',e=>{if(!e.target.id.startsWith('rw-'))return;RW={...RW,[S.art]:rwRead()};rwSave();rwFill();sSync()});
+$('rwReset').addEventListener('click',()=>{const n={...RW};delete n[S.art];RW=n;rwSave();rwFill();sSync()});
+$('frmS').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.classList.contains('x')){$('dlgS').close();return}
+  if(d.sa){if(d.sa!==S.art){S.art=d.sa;satz();sRows();rwFill()}}
+  else if(d.so)S.ort=d.so;
+  else if(d.sm!==undefined){const r=S.rows[+d.sm];r.n=Math.max(0,r.n-1)}
+  else if(d.sp!==undefined){const r=S.rows[+d.sp];r.n=Math.min(9,r.n+1)}
+  else return;
+  sSync();
+});
+$('frmS').addEventListener('submit',e=>{
+  e.preventDefault();
+  const c=calc();if(!c.bags)return;
+  const datum=$('sDat').value||today(),notiz=$('sNot').value.trim().slice(0,80),stk='s'+Date.now().toString(36);
+  let nr=Math.max(0,...[...items.values()].map(x=>+x.nr||0));
+  for(const r of S.rows)for(let i=0;i<r.n;i++){
+    const ref=col.doc(),id=ref.id;
+    const n={art:S.art,teil:r.t,g:r.w,gs:!!r.w,ort:S.ort,datum,notiz,nr:++nr,stk,raus:null,ts:Date.now()};
+    items.set(id,{...n,id});
+    write(id,()=>ref.set(n));
+  }
+  form.art=S.art;form.ort=S.ort;
+  try{localStorage.setItem('wt-last',JSON.stringify({art:form.art,ort:form.ort}))}catch(err){}
+  $('dlgS').close();render();
+  toast(`${c.bags} Pakete eingelagert`+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`));
+});
+
+opts();
+
+$('add').addEventListener('click',()=>openForm(null));
+function setTru(l){TRU=l;ORTE=TRU.map(t=>t.id)}
+function tRows(){
+  const inn=[...items.values()].filter(x=>!x.raus);
+  $('tRows').innerHTML=TD.map((t,i)=>{const c=inn.filter(x=>x.ort===t.id).length;return `<div class="pr"><div class="n"><input class="in" data-ti="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Truhe" autocomplete="off"><small>${c} ${c===1?'Paket':'Pakete'} drin</small></div><button type="button" class="out" data-td="${i}" ${c||TD.length<2?'disabled':''}>Löschen</button></div>`}).join('');
+}
+let TA=[],TZ=[];
+const RWL=[['ges','Ausbeute'],['r','Rücken'],['k','Keulen'],['b','Blätter'],['h','Hals, Rippe']];
+function aRows(){
+  const inn=[...items.values()].filter(x=>!x.raus);
+  $('aRows').innerHTML=TA.map((t,i)=>{const c=t.o?inn.filter(x=>x.art===t.o).length:0;return `<div class="pr"><div class="n"><input class="in" data-ai="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Wildart" autocomplete="off" ${c?'disabled':''}><small>${c} ${c===1?'Paket':'Pakete'} drin</small></div><button type="button" class="out" data-ad="${i}" ${c||TA.length<2?'disabled':''}>Löschen</button></div>`}).join('');
+}
+function rwRows(){
+  $('rwRows').innerHTML=`<div class="g5 gl">${RWL.map(([k,l])=>`<span>${l}</span>`).join('')}</div>`+TA.map((t,i)=>`<div class="sr"><b id="rwn${i}">${esc(t.n||'Neue Wildart')}</b><div class="g5">${RWL.map(([k,l])=>`<input class="in" data-ri="${i}" data-rk="${k}" value="${String(t.v[k]).replace('.',',')}" inputmode="decimal" aria-label="${l} % ${esc(t.n)}" autocomplete="off">`).join('')}</div></div>`).join('');
+}
+function zRows(){
+  $('zRows').innerHTML=SATZ.map(([t],i)=>`<div class="pr"><div class="n">${t}</div><div class="step"><button type="button" data-zm="${i}" aria-label="${t} weniger">−</button><output id="z${i}">${TZ[i]}</output><button type="button" data-zp="${i}" aria-label="${t} mehr">+</button></div></div>`).join('');
+}
+function setOpen(){
+  TD=TRU.map(t=>({...t}));
+  TA=ARTEN.map(a=>({o:a,n:a,v:{...rw(a)}}));
+  TZ=SATZ.map(([t,n])=>satzN(t,n));
+  tRows();aRows();rwRows();zRows();$('setWarn').value=SET.warn;
+  $('bConf').hidden=true;renderBak();
+  $('dlgT').showModal();
+}
+$('tEdit').addEventListener('click',setOpen);
+$('frmT').addEventListener('input',e=>{
+  const d=e.target.dataset;
+  if(d.ti!==undefined)TD[+d.ti].n=e.target.value;
+  else if(d.ai!==undefined){TA[+d.ai].n=e.target.value;const l=$('rwn'+d.ai);if(l)l.textContent=e.target.value||'Neue Wildart'}
+  else if(d.ri!==undefined){const n=parseFloat(e.target.value.replace(',','.'));TA[+d.ri].v[d.rk]=isFinite(n)?Math.min(100,Math.max(0,n)):DEF[d.rk]}
+});
+$('frmT').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('x')){$('dlgT').close();return}
+  if(b.id==='tAdd'){TD.push({id:'t'+Date.now().toString(36),n:''});tRows();const l=$('tRows').querySelectorAll('input');l[l.length-1].focus()}
+  else if(b.dataset.td!==undefined&&!b.disabled){TD.splice(+b.dataset.td,1);tRows()}
+  else if(b.id==='aAdd'){TA.push({o:null,n:'',v:{...DEF}});aRows();rwRows();const l=$('aRows').querySelectorAll('input');l[l.length-1].focus()}
+  else if(b.dataset.ad!==undefined&&!b.disabled){TA.splice(+b.dataset.ad,1);aRows();rwRows()}
+  else if(b.dataset.zm!==undefined){const i=+b.dataset.zm;TZ[i]=Math.max(0,TZ[i]-1);$('z'+i).textContent=TZ[i]}
+  else if(b.dataset.zp!==undefined){const i=+b.dataset.zp;TZ[i]=Math.min(9,TZ[i]+1);$('z'+i).textContent=TZ[i]}
+});
+$('frmT').addEventListener('submit',e=>{
+  e.preventDefault();
+  const l=TD.map(t=>({id:t.id,n:t.n.trim().slice(0,30)||'Truhe'}));if(!l.length)return;
+  setTru(l);write('tru',()=>truRef?truRef.set({list:l}):null);
+  const arts=[],seen=new Set(),nRW={...RW};
+  for(const t of TA){const n=t.n.trim().slice(0,30);if(!n||seen.has(n))continue;seen.add(n);arts.push(n);if(t.o&&t.o!==n)delete nRW[t.o];if(RWK.every(k=>t.v[k]===DEF[k]))delete nRW[n];else nRW[n]={...t.v}}
+  for(const k in nRW)if(!seen.has(k))delete nRW[k];
+  const warn=Math.max(1,Math.min(120,Math.round(parseFloat(String($('setWarn').value).replace(',','.'))||12)));
+  const satzO={};SATZ.forEach(([t],i)=>satzO[t]=TZ[i]);
+  const sd={arten:arts.length?arts:[...ARTEN],satz:satzO,warn};
+  applySet(sd);RW=nRW;rwSave();write('set',()=>setRef?setRef.set(sd):null);
+  opts();$('dlgT').close();render();toast('Einstellungen gespeichert');
+});
+$('close').addEventListener('click',()=>$('dlg').close());
+$('q').addEventListener('input',e=>{q=e.target.value;render()});
+$('undo').addEventListener('click',()=>{if(undoFn)undoFn();$('toast').hidden=true});
+
+$('frm').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.fa)form.art=d.fa;else if(d.ft)form.teil=d.ft;else if(d.fo)form.ort=d.fo;
+  else if(b.id==='plus')form.anz=Math.min(20,form.anz+1);
+  else if(b.id==='minus')form.anz=Math.max(1,form.anz-1);
+  else return;
+  sync();
+});
+
+$('frm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const base={art:form.art,teil:form.teil,g:parseKg($('kg').value),ort:form.ort,datum:$('dat').value||today(),notiz:$('not').value.trim().slice(0,80)};
+  if(edit){
+    const id=edit,o=items.get(id),n={...o,...base,gs:o.gs&&base.g===o.g};items.set(id,n);
+    write(id,()=>col.doc(id).set(body(n)));toast('Gespeichert');
+  }else{
+    let nr=Math.max(0,...[...items.values()].map(x=>+x.nr||0));
+    for(let i=0;i<form.anz;i++){
+      const ref=col.doc(),id=ref.id;
+      const n={...base,nr:++nr,raus:null,ts:Date.now()};
+      items.set(id,{...n,id});
+      write(id,()=>ref.set(n));
+    }
+    toast(form.anz>1?form.anz+' Pakete eingelagert':'Eingelagert');
+  }
+  try{localStorage.setItem('wt-last',JSON.stringify({art:form.art,ort:form.ort}))}catch(err){}
+  $('dlg').close();render();
+});
+
+$('del').addEventListener('click',()=>{
+  if(!delArm){delArm=true;$('del').textContent='Wirklich löschen? Nochmal tippen';return}
+  const id=edit;items.delete(id);
+  write(id,()=>col.doc(id).delete());
+  $('dlg').close();render();toast('Gelöscht');
+});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const d=b.dataset;
+  if(d.g!==undefined){fOrt=d.g;render()}
+  else if(d.a!==undefined){fArt=d.a;render()}
+  else if(d.o){const id=d.o,x=items.get(id);if(!x)return;setRaus(id,today());toast(`${x.art} · ${x.teil} entnommen`,()=>setRaus(id,null))}
+  else if(d.back){setRaus(d.back,null);toast('Zurück in der Truhe')}
+  else if(d.e){openForm(d.e)}
+});
+
+/* ---------- Sicherung auf Google Drive (per Datei) ---------- */
+function renderBak(){
+  const g=STORE.meta.gesichert,c=STORE.meta.geaendert,n=Object.keys(STORE.pakete).length;
+  let t,w=false;
+  if(!g){t=n?'Noch nie gesichert. Tippe auf „Sichern“.':'Noch keine Daten.';w=!!n}
+  else if(c&&c>g){t=`Letzte Sicherung ${tsDatum(g)} · neue Änderungen nicht gesichert`;w=true}
+  else t=`Gesichert am ${tsDatum(g)}`;
+  $('bst').textContent=t;$('bst').classList.toggle('warn',w);
+  $('bInfo').textContent=t;
+}
+async function sichern(){
+  const name='Wildvorrat-'+today()+'.json';
+  const data=JSON.stringify({app:'Wildvorrat',v:1,datum:new Date().toISOString(),pakete:STORE.pakete,einst:STORE.einst},null,1);
+  const file=new File([data],name,{type:'application/json'});
+  const ok=()=>{STORE.meta.gesichert=Date.now();persist();renderBak();toast('Sicherung erstellt')};
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});ok();return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok()}
+  catch(e){toast('Sichern hat nicht geklappt')}
+}
+let pend=null;
+$('bak').addEventListener('click',sichern);
+$('bSave').addEventListener('click',sichern);
+$('bFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!d||d.app!=='Wildvorrat'||!d.pakete||typeof d.pakete!=='object')throw 0;
+    const p={};for(const [k,v] of Object.entries(d.pakete))if(v&&typeof v==='object'&&!Array.isArray(v))p[String(k)]=v;
+    const ei=d.einst&&typeof d.einst==='object'?d.einst:{};
+    pend={pakete:p,einst:ei};
+    const drin=Object.values(p).filter(x=>!x.raus).length;
+    $('bConfT').textContent=`Sicherung${d.datum?' vom '+tsDatum(d.datum):''}: ${drin} Pakete drin, ${Object.keys(p).length} Einträge insgesamt. Alle Daten in diesem Handy werden dadurch ersetzt.`;
+    $('bConf').hidden=false;
+  }catch(err){toast('Das ist keine Wildvorrat-Sicherung')}
+});
+$('bNo').addEventListener('click',()=>{pend=null;$('bConf').hidden=true});
+$('bYes').addEventListener('click',()=>{
+  if(!pend)return;
+  STORE.pakete=pend.pakete;STORE.einst=pend.einst;STORE.meta={gesichert:Date.now(),geaendert:Date.now()-1};
+  if(persist())location.reload();
+});
+
+render();
+
+(async()=>{
+  const db=localDb;
+  col=db.collection('pakete');
+  rwRef=db.doc('einstellungen/richtwerte');
+  truRef=db.doc('einstellungen/truhen');
+  setRef=db.doc('einstellungen/allgemein');
+  setRef.onSnapshot(s=>{applySet(s.exists?s.data():null);render()});
+  truRef.onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&Array.isArray(d.list)){const l=d.list.filter(t=>t&&typeof t.id==='string').map(t=>({id:t.id,n:String(t.n||t.id)}));if(l.length){setTru(l);render()}}});
+  rwRef.onSnapshot(s=>{const d=s.exists?s.data():null;RW=d?clone(d):{};if($('dlgS').open){rwFill();sSync()}});
+  col.onSnapshot(s=>{
+    const m=new Map();
+    for(const d of s.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}
+    items=m;loaded=true;
+    render();
+  });
+  renderBak();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
