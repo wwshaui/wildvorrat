@@ -20,7 +20,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
@@ -127,10 +127,19 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
 .step button{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:24px;line-height:1}
 .step output{min-width:2ch;text-align:center;font:700 28px/1 "Barlow Condensed",sans-serif}
 .save{width:100%;height:56px;margin-top:20px;border:0;border-radius:12px;background:var(--acc);color:var(--on);font:700 23px/1 "Barlow Condensed",sans-serif}
+.ta{height:auto;min-height:70px;padding:10px 12px;resize:vertical;line-height:1.35}
+.scan{margin-top:10px;padding:12px;border-radius:12px;border:2px dashed var(--acc)}
+.scanres{margin:8px 0 0;font-weight:600;font-size:15px}
+#frm .ghost{margin:10px 0 0;height:50px}
 .del{width:100%;height:46px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:none;color:light-dark(#b42318,#ff8a80);font-weight:600}
 </style>
 <dialog id="dlg"><form id="frm">
   <div class="fh"><h2 id="fTitle">Einlagern</h2><button type="button" class="x" id="close" aria-label="Schließen">×</button></div>
+  <div class="scan">
+    <label class="l" for="scan">Etikett scannen (optional)</label>
+    <textarea class="in ta" id="scan" rows="2" placeholder="Hier tippen → „Text scannen“ → Kamera auf den Beutel halten" autocomplete="off"></textarea>
+    <p class="scanres" id="scanRes" hidden></p>
+  </div>
   <fieldset><legend>Wildart</legend><div class="opts" id="oArt"></div></fieldset>
   <fieldset><legend>Teilstück</legend><div class="opts" id="oTeil"></div></fieldset>
   <div class="two">
@@ -146,6 +155,7 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
     <div><label class="l" for="preis">Preis je Paket (€)</label><input class="in" id="preis" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
   </div>
   <button class="save" id="save" type="submit">Einlagern</button>
+  <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächstes Paket</button>
   <button class="del" id="del" type="button" hidden>Löschen</button>
 </form></dialog>
 
@@ -240,8 +250,8 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <h3>So geht’s</h3>
   <ol>
     <li><b>+ Stück zerwirkt:</b> Wildart und Truhe wählen, Gewicht aufgebrochen eintragen (freiwillig). Unbrauchbares mit − abziehen, Rest einlagern.</li>
-    <li><b>+ Einzelpaket:</b> für Extras wie Wurst oder Leber.</li>
-    <li><b>Raus:</b> beim Entnehmen antippen. Vertippt? „Rückgängig“.</li>
+    <li><b>+ Einzelpaket:</b> für Extras wie Wurst oder Leber – oder das Etikett eines Beutels mit der Kamera scannen.</li>
+    <li><b>Entnommen:</b> beim Entnehmen antippen. Vertippt? „Rückgängig“.</li>
     <li>Ältestes steht oben. Der Farbpunkt zeigt das Jagdjahr – gleichen Punkt auf den Beutel kleben.</li>
     <li><b>Sichern</b> legt eine Datei auf Google Drive. Die Daten liegen sonst nur in diesem Handy.</li>
   </ol>
@@ -251,7 +261,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.3';
+const VERSION='0.4';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -327,7 +337,7 @@ function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 function row(x){
   const a=alter(x.datum);
   const meta=[monat(x.datum),esc(wo(x)),x.preis>0?esc(eur(x.preis)):'',esc(x.notiz)].filter(Boolean).join(' · ');
-  return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${x.g?' · '+(x.gs?'ca. ':'')+kg(x.g)+' kg':''}${a>=SET.warn?'<span class="tag">'+(SET.warn===12?'über 1 Jahr':'ab '+SET.warn+' Monaten')+'</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Raus</button></div>`;
+  return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${x.g?' · '+(x.gs?'ca. ':'')+kg(x.g)+' kg':''}${a>=SET.warn?'<span class="tag">'+(SET.warn===12?'über 1 Jahr':'ab '+SET.warn+' Monaten')+'</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Entnommen</button></div>`;
 }
 
 function render(){
@@ -404,8 +414,42 @@ function openForm(id){
   else{form.anz=1;$('kg').value='';$('dat').value=today();$('not').value='';$('preis').value=''}
   $('fTitle').textContent=x?'Paket bearbeiten':'Einlagern';
   $('anzBox').hidden=!!x;$('del').hidden=!x;$('del').textContent='Löschen';
+  $('scan').value='';$('scanRes').hidden=true;$('saveNext').hidden=!!x;
   sync();$('dlg').showModal();
 }
+
+/* ---------- Etikett-Scan: erkannten Text in Felder übertragen ---------- */
+const ART_KW=[[/\b(rehwild|reh|bock|ricke|kitz|schmalreh)\b/,'Reh'],[/\b(schwarzwild|wildschwein|sau|frischling|überläufer|ueberlaeufer|keiler|bache)\b/,'Schwarzwild'],[/\b(rotwild|rothirsch|hirsch|alttier|schmaltier)\b/,'Rotwild'],[/\b(damwild|damhirsch|dam)\b/,'Damwild']];
+const TEIL_KW=[[/wurst|salami/,'Wurst'],[/leber/,'Leber'],[/gulasch|geschnetzel/,'Gulasch'],[/hack/,'Hack'],[/filet|lende/,'Filet'],[/r[üu]e?cken|ziemer/,'Rücken'],[/keule|schlegel|oberschale|unterschale|nuss|h[üu]fte|haxe/,'Keule'],[/blatt|schulter|\bbug\b/,'Blatt'],[/\bhals\b|tr[äa]ger/,'Hals'],[/rippe|bauch|brust/,'Rippe/Bauch'],[/\bganz\b/,'Ganz']];
+function parseScan(raw){
+  const t=' '+String(raw||'').toLowerCase().replace(/\s+/g,' ')+' ',out={};
+  for(const a of ARTEN)if(t.includes(a.toLowerCase())){out.art=a;break}
+  if(!out.art)for(const [re,a] of ART_KW)if(re.test(t)&&ARTEN.includes(a)){out.art=a;break}
+  for(const [re,x] of TEIL_KW)if(re.test(t)){out.teil=x;break}
+  let m=t.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr)\b/);
+  if(m){const n=parseFloat(m[1].replace(',','.'));if(n>0)out.g=Math.round(m[2]==='kg'?n*1000:n)}
+  const vj=y=>y<100?2000+y:y,ok=(y,mo,d)=>mo>=1&&mo<=12&&d>=1&&d<=31&&y>=2000&&y<=2100;
+  m=t.match(/\b(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{2}|\d{4})\b/);
+  if(m){const d=+m[1],mo=+m[2],y=vj(+m[3]);if(ok(y,mo,d))out.datum=y+'-'+pad(mo)+'-'+pad(d)}
+  if(!out.datum){m=t.match(/(?:^|[^\d.,])(\d{1,2})[.\/](\d{2}|\d{4})(?![\d.,]|\s*(?:kg|g|gr|€|eur))/);if(m){const mo=+m[1],y=vj(+m[2]);if(ok(y,mo,1)&&y<=new Date().getFullYear()+1)out.datum=y+'-'+pad(mo)+'-01'}}
+  m=t.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b|euro\b)/)||t.match(/€\s*(\d+(?:[.,]\d{1,2})?)/);
+  if(m){let p=parseFloat(m[1].replace(',','.'));if(p>0){if(/\/\s*kg|je\s*kg|pro\s*kg/.test(t)){if(out.g)out.preis=Math.round(p*out.g/10)/100;else out.preisKg=p}else out.preis=Math.round(p*100)/100}}
+  return out;
+}
+let scanT=0;
+function applyScan(){
+  const v=$('scan').value.trim(),res=$('scanRes');
+  if(!v){res.hidden=true;return}
+  const o=parseScan(v),hit=[],miss=[];
+  if(o.art){form.art=o.art;hit.push(o.art)}else miss.push('Wildart');
+  if(o.teil){form.teil=o.teil;hit.push(o.teil)}else miss.push('Teilstück');
+  if(o.g){$('kg').value=String(o.g/1000).replace('.',',');hit.push(kg(o.g)+' kg')}else miss.push('Gewicht');
+  if(o.datum){$('dat').value=o.datum;hit.push(datum(o.datum))}else miss.push('Datum');
+  if(o.preis){$('preis').value=String(o.preis).replace('.',',');hit.push(eur(o.preis))}else if(o.preisKg)hit.push(eur(o.preisKg)+'/kg (Gewicht fehlt)');
+  res.textContent=(hit.length?'Erkannt: '+hit.join(' · '):'Nichts erkannt')+(miss.length?' – bitte prüfen: '+miss.join(', '):'');
+  res.hidden=false;sync();
+}
+$('scan').addEventListener('input',()=>{clearTimeout(scanT);scanT=setTimeout(applyScan,350)});
 
 let S={art:'Reh',ort:'Stand',rows:[]};
 let RW={},rwRef=null;
@@ -568,8 +612,9 @@ $('frm').addEventListener('click',e=>{
   sync();
 });
 
-$('frm').addEventListener('submit',e=>{
-  e.preventDefault();
+$('frm').addEventListener('submit',e=>{e.preventDefault();saveForm(false)});
+$('saveNext').addEventListener('click',()=>saveForm(true));
+function saveForm(keep){
   const base={art:form.art,teil:form.teil,g:parseKg($('kg').value),ort:form.ort,datum:$('dat').value||today(),notiz:$('not').value.trim().slice(0,80),preis:parseEur($('preis').value)};
   if(edit){
     const id=edit,o=items.get(id),n={...o,...base,gs:o.gs&&base.g===o.g};items.set(id,n);
@@ -585,8 +630,10 @@ $('frm').addEventListener('submit',e=>{
     toast(form.anz>1?form.anz+' Pakete eingelagert':'Eingelagert');
   }
   try{localStorage.setItem('wt-last',JSON.stringify({art:form.art,ort:form.ort}))}catch(err){}
-  $('dlg').close();render();
-});
+  render();
+  if(keep&&!edit){form.anz=1;$('kg').value='';$('preis').value='';$('not').value='';$('dat').value=today();$('scan').value='';$('scanRes').hidden=true;sync();$('dlg').scrollTop=0}
+  else $('dlg').close();
+}
 
 $('del').addEventListener('click',()=>{
   if(!delArm){delArm=true;$('del').textContent='Wirklich löschen? Nochmal tippen';return}
