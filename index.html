@@ -85,6 +85,8 @@ main{padding:4px 16px 130px}
 .t,.m{display:block}
 .t{font-weight:600;font-size:17px}
 .m{color:var(--mut);font-size:14px}
+.ws{color:var(--mut);font-weight:500;font-size:13px;margin-left:6px}
+.wn{white-space:nowrap}
 .tag{display:inline-block;padding:0 8px;border-radius:6px;background:var(--acc);color:var(--on);font-size:13px;font-weight:600;margin-left:8px;vertical-align:2px}
 .out{flex:none;height:44px;min-width:72px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:none;font-weight:600}
 .out:hover{background:var(--ink);color:var(--bg)}
@@ -100,14 +102,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 
 <style>
 .acts{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 12px}
-.acts .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
-.acts button{height:56px;padding:0 8px;border-radius:12px;font:700 21px/1 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts .wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.acts button{height:56px;padding:0 6px;border-radius:12px;font:700 20px/1.05 "Barlow Condensed",sans-serif;overflow:hidden}
 .pri{border:0;background:var(--acc);color:var(--on)}
 .sec{border:2px solid var(--ink);background:none}
 .toast{position:fixed;left:16px;right:16px;bottom:88px;margin:0 auto;max-width:480px;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--band);color:#f3f1ea;padding:8px 8px 8px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast button{flex:none;height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600}
 </style>
-<div class="acts"><div class="wrap"><button class="pri" id="addSt">+ Stück zerwirkt</button><button class="sec" id="add">+ Einzelpaket</button></div></div>
+<div class="acts"><div class="wrap"><button class="pri" id="addSt">+ Stück zerwirkt</button><button class="sec" id="add">+ Paket</button><button class="sec" id="scanBtn">Scannen</button></div></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button id="undo">Rückgängig</button></div>
 
 <style>
@@ -132,15 +134,36 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
 .scanres{margin:8px 0 0;font-weight:600;font-size:15px}
 .steps{margin:2px 0 8px;padding-left:22px;font-size:15px}
 .steps li{margin:2px 0}
-#frm .scan .ghost{height:44px;margin-top:8px}
+.scan .ghost{height:44px;margin:8px 0 0}
+#fScanRes{margin:4px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);border-left:5px solid var(--acc)}
+.opts.sub{margin-top:8px;padding-left:10px;border-left:3px solid var(--acc)}
 #frm .ghost{margin:10px 0 0;height:50px}
 .del{width:100%;height:46px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:none;color:light-dark(#b42318,#ff8a80);font-weight:600}
 </style>
 <dialog id="dlg"><form id="frm">
   <div class="fh"><h2 id="fTitle">Einlagern</h2><button type="button" class="x" id="close" aria-label="Schließen">×</button></div>
+  <p class="scanres" id="fScanRes" hidden></p>
+  <fieldset><legend>Wildart</legend><div class="opts" id="oArt"></div></fieldset>
+  <fieldset><legend>Teilstück</legend><div class="opts" id="oTeil"></div><div class="opts sub" id="oKT" hidden></div></fieldset>
+  <div class="two">
+    <div><label class="l" for="kg">Gewicht je Paket (kg)</label><input class="in" id="kg" inputmode="decimal" placeholder="z. B. 1,2" autocomplete="off"></div>
+    <div id="anzBox"><span class="l">Anzahl Pakete</span><div class="step"><button type="button" id="minus" aria-label="Ein Paket weniger">−</button><output id="anz">1</output><button type="button" id="plus" aria-label="Ein Paket mehr">+</button></div></div>
+  </div>
+  <fieldset><legend>Truhe</legend><div class="opts" id="oOrt"></div></fieldset>
+  <div class="drow"><span class="l">Eingefroren am</span><div class="dsel" data-for="dat"><select class="in" aria-label="Tag"></select><select class="in" aria-label="Monat"></select><select class="in" aria-label="Jahr"></select></div><input type="hidden" id="dat"></div>
+  <div class="two">
+    <div><label class="l" for="not">Notiz</label><input class="in" id="not" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
+    <div><label class="l" for="preis">Preis je Paket (€)</label><input class="in" id="preis" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
+  </div>
+  <button class="save" id="save" type="submit">Einlagern</button>
+  <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächstes Paket</button>
+  <button class="del" id="del" type="button" hidden>Löschen</button>
+</form></dialog>
+
+<dialog id="dlgScan"><form id="frmScan">
+  <div class="fh"><h2>Etikett scannen</h2><button type="button" class="x" id="scanX" aria-label="Schließen">×</button></div>
   <div class="scan">
-    <label class="l" for="scan">Etikett scannen (optional)</label>
-    <ol class="steps">
+        <ol class="steps">
       <li>Ins Feld tippen, dann <b>nochmal</b> ins Feld tippen.</li>
       <li>Im Menü <b>„AutoFill“ → „Text scannen“</b> wählen.</li>
       <li>Kamera auf die Beschriftung halten → <b>„Einsetzen“</b>.</li>
@@ -149,32 +172,20 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
     <button type="button" class="ghost" id="paste">Text aus der Kamera-App einfügen</button>
     <p class="scanres" id="scanRes" hidden></p>
   </div>
-  <fieldset><legend>Wildart</legend><div class="opts" id="oArt"></div></fieldset>
-  <fieldset><legend>Teilstück</legend><div class="opts" id="oTeil"></div></fieldset>
-  <div class="two">
-    <div><label class="l" for="kg">Gewicht je Paket (kg)</label><input class="in" id="kg" inputmode="decimal" placeholder="z. B. 1,2" autocomplete="off"></div>
-    <div id="anzBox"><span class="l">Anzahl Pakete</span><div class="step"><button type="button" id="minus" aria-label="Ein Paket weniger">−</button><output id="anz">1</output><button type="button" id="plus" aria-label="Ein Paket mehr">+</button></div></div>
-  </div>
-  <fieldset><legend>Truhe</legend><div class="opts" id="oOrt"></div></fieldset>
-  <div class="two">
-    <div><label class="l" for="dat">Eingefroren am</label><input class="in" id="dat" type="date"></div>
-    <div><label class="l" for="not">Notiz</label><input class="in" id="not" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
-  </div>
-  <div class="two">
-    <div><label class="l" for="preis">Preis je Paket (€)</label><input class="in" id="preis" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
-  </div>
-  <button class="save" id="save" type="submit">Einlagern</button>
-  <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächstes Paket</button>
-  <button class="del" id="del" type="button" hidden>Löschen</button>
+  <button class="save" id="scanGo" type="submit">Weiter zum Einlagern</button>
 </form></dialog>
 
 <style>
 .pr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.drow{margin-top:14px}
+.dsel{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.dsel select{padding:0 8px}
+.kz{height:auto;min-height:44px;padding:8px 14px;margin:2px 0 6px;text-align:start;line-height:1.25;border-radius:12px}
 .pr .n{flex:1;font-weight:600;font-size:17px}
 .pr .n small{display:block;color:var(--mut);font-weight:400;font-size:14px}
 .pr .tag{margin-left:6px}
 .sum{margin:12px 0 0;padding:14px;border-radius:10px;background:var(--card);border-left:6px solid var(--acc);font:700 24px/1.2 "Barlow Condensed",sans-serif}
-.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.g5{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .g5 .in{padding:0 4px;text-align:center}
 .gl{font-size:13px;font-weight:600;color:var(--mut);text-align:center;line-height:1.2;align-items:end;padding-bottom:4px}
 .sr{padding:8px 0;border-bottom:1px solid var(--line)}
@@ -196,9 +207,11 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <fieldset><legend>Truhe</legend><div class="opts" id="sOrt"></div></fieldset>
   <div class="two">
     <div><label class="l" for="sW">Gewicht aufgebrochen (kg)</label><input class="in" id="sW" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
-    <div><label class="l" for="sDat">Eingefroren am</label><input class="in" id="sDat" type="date"></div>
   </div>
-  <fieldset><legend class="big">Pakete je Teilstück – Unbrauchbares abziehen</legend><div id="sRows"></div></fieldset>
+  <div class="drow"><span class="l">Eingefroren am</span><div class="dsel" data-for="sDat"><select class="in" aria-label="Tag"></select><select class="in" aria-label="Monat"></select><select class="in" aria-label="Jahr"></select></div><input type="hidden" id="sDat"></div>
+  <fieldset><legend class="big">Pakete je Teilstück – Unbrauchbares abziehen</legend>
+  <button type="button" class="chip kz" id="kz" aria-pressed="false">Keule zerlegt: Oberschale, Unterschale, Rolle, Nuss, Hüfte</button>
+  <div id="sRows"></div></fieldset>
   <p class="sum" id="sSum"></p>
   <details class="rw" id="rwBox"><summary id="rwSum">Richtwerte ändern</summary>
     <div class="rwg">
@@ -206,14 +219,15 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
       <label>Rücken %<input class="in" id="rw-r" inputmode="decimal"></label>
       <label>Keulen (beide) %<input class="in" id="rw-k" inputmode="decimal"></label>
       <label>Blätter (beide) %<input class="in" id="rw-b" inputmode="decimal"></label>
-      <label>Hals, Rippen, Bauch %<input class="in" id="rw-h" inputmode="decimal"></label>
+      <label>Nacken, Rippen, Bauch %<input class="in" id="rw-h" inputmode="decimal"></label>
+      <label>Ø Gewicht aufgebrochen (kg)<small>gilt, wenn kein Gewicht eingetragen ist</small><input class="in" id="rw-avg" inputmode="decimal"></label>
     </div>
     <p class="hint" id="rwNote"></p>
     <button type="button" class="ghost" id="rwReset">Standardwerte wiederherstellen</button>
   </details>
   <div style="margin-top:14px"><label class="l" for="sNot">Notiz (optional)</label><input class="in" id="sNot" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
   <button class="save" id="sSave" type="submit">Einlagern</button>
-  <p class="hint">Gewichte und Verwertung sind Schätzwerte. Standard für jede Wildart ist eine Beispielrechnung für ein Schmalreh: 16 kg aufgebrochen ergeben 11,7 kg Wildbret mit Knochen (73 %), davon Rücken 19 %, Keulen 43 %, Blätter 18 %, Hals mit Rippen und Bauch 20 %. Hals, Rippen, Gulasch und Hack zählen zusammen.</p>
+  <p class="hint">Gewichte und Verwertung sind Schätzwerte. Standard für jede Wildart ist eine Beispielrechnung für ein Schmalreh: 16 kg aufgebrochen ergeben 11,7 kg Wildbret mit Knochen (73 %), davon Rücken 19 %, Keulen 43 %, Blätter 18 %, Nacken mit Rippen und Bauch 20 %. Ohne eingetragenes Gewicht rechnet die App mit dem Durchschnittsgewicht der Wildart (Rehwild 16 kg, Schwarzwild 35 kg, änderbar). Nacken, Rippen, Gulasch und Hack zählen zusammen. Bei zerlegten Keulen verteilt die App das Keulengewicht gleichmäßig auf die Teile.</p>
 </form></dialog>
 
 <dialog id="dlgT"><form id="frmT">
@@ -232,9 +246,9 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <div id="aRows"></div>
   <button type="button" class="ghost" id="aAdd">+ Wildart hinzufügen</button>
   <p class="hint">Eine Wildart mit Paketen lässt sich nicht umbenennen oder löschen.</p></fieldset>
-  <fieldset><legend class="big">Richtwerte je Wildart (%)</legend>
+  <fieldset><legend class="big">Richtwerte je Wildart</legend>
   <div id="rwRows"></div>
-  <p class="hint">Ausbeute: Wildbret mit Knochen vom Gewicht aufgebrochen. Die Teilstücke rechnet die App anteilig auf 100 % um.</p></fieldset>
+  <p class="hint">Ausbeute: Wildbret mit Knochen vom Gewicht aufgebrochen. Die Teilstücke rechnet die App anteilig auf 100 % um. Ø kg: Durchschnittsgewicht aufgebrochen, wenn kein Gewicht eingetragen ist (leer oder 0 = keine Schätzung).</p></fieldset>
   <fieldset><legend class="big">Vorschlag bei „Stück zerwirkt“</legend>
   <div id="zRows"></div></fieldset>
   <fieldset><legend class="big">Alte Pakete</legend>
@@ -259,18 +273,19 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <h3>So geht’s</h3>
   <ol>
     <li><b>+ Stück zerwirkt:</b> Wildart und Truhe wählen, Gewicht aufgebrochen eintragen (freiwillig). Unbrauchbares mit − abziehen, Rest einlagern.</li>
-    <li><b>+ Einzelpaket:</b> für Extras wie Wurst oder Leber – oder das Etikett eines Beutels mit der Kamera scannen.</li>
-    <li><b>Entnommen:</b> beim Entnehmen antippen. Vertippt? „Rückgängig“.</li>
+    <li><b>+ Paket:</b> für einzelne Pakete wie Wurst oder Leber.</li>
+    <li><b>Scannen:</b> Beschriftung eines Beutels mit der Kamera lesen, prüfen, einlagern.</li>
+    <li><b>Entnehmen:</b> beim Herausnehmen antippen. Vertippt? „Rückgängig“. Unten unter „Entnommen“ steht alles, was schon raus ist.</li>
     <li>Ältestes steht oben. Der Farbpunkt zeigt das Jagdjahr – gleichen Punkt auf den Beutel kleben.</li>
     <li><b>Sichern</b> legt eine Datei auf Google Drive. Die Daten liegen sonst nur in diesem Handy.</li>
   </ol>
-  <p class="hint">Gewichte und Verwertung sind Schätzwerte. Die Richtwerte änderst du unter Einstellungen.</p>
+  <p class="hint">Gewicht in der Liste: <b>eingetragen</b> = selbst eingegeben, <b>berechnet</b> = aus dem Gewicht aufgebrochen, <b>geschätzt</b> = aus dem Durchschnittsgewicht der Wildart (Rehwild 16 kg, Schwarzwild 35 kg, in den Einstellungen änderbar). Die Richtwerte änderst du unter Einstellungen.</p>
   <p class="ver" id="ver"></p>
 </div></dialog>
 
 <script>
 {
-const VERSION='0.5';
+const VERSION='0.7';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -278,6 +293,10 @@ try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
 if(!STORE.pakete||typeof STORE.pakete!=='object')STORE.pakete={};
 if(!STORE.einst||typeof STORE.einst!=='object')STORE.einst={};
 if(!STORE.meta||typeof STORE.meta!=='object')STORE.meta={};
+{let mig=false;for(const v of Object.values(STORE.pakete)){if(!v)continue;if(v.teil==='Hals'){v.teil='Nacken';mig=true}if(v.art==='Reh'){v.art='Rehwild';mig=true}}
+ const al=STORE.einst.allgemein;if(al&&Array.isArray(al.arten)&&al.arten.includes('Reh')){al.arten=al.arten.map(a=>a==='Reh'?'Rehwild':a);mig=true}
+ const rv=STORE.einst.richtwerte;if(rv&&rv.Reh&&!rv.Rehwild){rv.Rehwild=rv.Reh;delete rv.Reh;mig=true}
+ if(mig)try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){}}
 const subs={col:[],doc:{}};
 const clone=v=>JSON.parse(JSON.stringify(v));
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(STORE));return true}catch(e){msg('Speichern im Handy hat nicht geklappt. Bitte jetzt sichern.');return false}}
@@ -298,16 +317,19 @@ const localDb={
 };
 
 /* ---------- App ---------- */
-const ARTEN0=['Reh','Schwarzwild','Rotwild','Damwild','Sonstiges'];
+const ARTEN0=['Rehwild','Schwarzwild','Rotwild','Damwild','Sonstiges'];
 let ARTEN=[...ARTEN0];
 let SET={satz:{},warn:12},setRef=null;
-function applySet(d){const a=d&&Array.isArray(d.arten)?d.arten.filter(x=>typeof x==='string'&&x):[];SET={satz:d&&d.satz&&typeof d.satz==='object'?d.satz:{},warn:d&&+d.warn>0?Math.round(+d.warn):12};ARTEN=a.length?a:[...ARTEN0]}
-const satzN=(t,n)=>typeof SET.satz[t]==='number'?SET.satz[t]:n;
-const TEILE=['Rücken','Keule','Blatt','Hals','Filet','Rippe/Bauch','Gulasch','Hack','Wurst','Leber','Ganz','Sonstiges'];
+function applySet(d){const a=d&&Array.isArray(d.arten)?d.arten.filter(x=>typeof x==='string'&&x):[];SET={satz:d&&d.satz&&typeof d.satz==='object'?{...d.satz}:{},warn:d&&+d.warn>0?Math.round(+d.warn):12};ARTEN=a.length?a:[...ARTEN0]}
+const satzN=(t,n)=>typeof SET.satz[t]==='number'?SET.satz[t]:(t==='Nacken'&&typeof SET.satz.Hals==='number'?SET.satz.Hals:n);
+const KTEILE=['Oberschale','Unterschale','Rolle','Nuss','Hüfte'];
+const TEILE=['Rücken','Keule',...KTEILE,'Blatt','Nacken','Filet','Rippe/Bauch','Gulasch','Hack','Wurst','Leber','Ganz','Sonstiges'];
 const KLEIN=['Hase','Fasan','Ente'];
 const DEF={ges:73,r:19,k:43,b:18,h:20};
+const AVGD={Rehwild:16,Schwarzwild:35};
+const defOf=a=>({...DEF,avg:AVGD[a]||0});
 const MAXU={Rücken:1,Keule:2,Blatt:2,Rest:1};
-const SATZ=[['Rücken',1,'Rücken'],['Keule',2,'Keule'],['Blatt',2,'Blatt'],['Hals',1,'Rest'],['Rippe/Bauch',1,'Rest'],['Gulasch',0,'Rest'],['Hack',0,'Rest']];
+const SATZ=[['Rücken',1,'Rücken'],['Keule',2,'Keule'],['Blatt',2,'Blatt'],['Nacken',1,'Rest'],['Rippe/Bauch',1,'Rest'],['Gulasch',0,'Rest'],['Hack',0,'Rest']];
 let TRU=[{id:'Stand',n:'Standtruhe'},{id:'Toplader',n:'Toplader'}],truRef=null,TD=[];
 let ORTE=TRU.map(t=>t.id);
 const nm=id=>{const t=TRU.find(t=>t.id===id);return t?t.n:(id||'')};
@@ -328,7 +350,11 @@ const ci=y=>((y%4)+4)%4;
 const jjName=y=>pad(y%100)+'/'+pad((y+1)%100);
 const alter=s=>{const [y,m,d]=parts(s);const t=new Date();let a=(t.getFullYear()-y)*12+(t.getMonth()+1-m);if(t.getDate()<d)a--;return a};
 const kg=g=>(g/1000).toLocaleString('de-DE',{maximumFractionDigits:1});
-const sum=r=>r.reduce((a,x)=>a+(+x.g||0),0);
+function schaetz(art,teil){const v=rw(art);if(!(v.avg>0))return 0;const T=(v.r+v.k+v.b+v.h)||1,wb=v.avg*1000*v.ges/100;
+  const f={'Rücken':v.r/T,'Keule':v.k/T/2,'Blatt':v.b/T/2,'Nacken':v.h/T/2,'Rippe/Bauch':v.h/T/2}[teil]??(KTEILE.includes(teil)?v.k/T/2/5:0);
+  return Math.round(wb*f)}
+const wInfo=x=>{if(+x.g>0)return {g:+x.g,s:x.est?'geschätzt':x.gs?'berechnet':'eingetragen'};const e=schaetz(x.art,x.teil);return e?{g:e,s:'geschätzt'}:{g:0,s:''}};
+const sum=r=>r.reduce((a,x)=>a+wInfo(x).g,0);
 const parseEur=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?Math.round(n*100)/100:0};
 const eur=n=>(+n).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const parseKg=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?Math.round(n*1000):0};
@@ -338,15 +364,15 @@ let items=new Map();
 let col=null,ro=false,loaded=false;
 let fOrt='Alle',fArt='Alle',q='';
 let edit=null,delArm=false,undoFn=null,tt=0;
-let form={art:'Reh',teil:'Keule',ort:'Stand',anz:1};
-try{const s=JSON.parse(localStorage.getItem('wt-last')||'{}');if(ARTEN.includes(s.art))form.art=s.art;if(typeof s.ort==='string')form.ort=s.ort}catch(e){}
+let form={art:'Rehwild',teil:'Keule',ort:'Stand',anz:1};
+try{const s=JSON.parse(localStorage.getItem('wt-last')||'{}');if(s.art==='Reh')s.art='Rehwild';if(ARTEN.includes(s.art))form.art=s.art;if(typeof s.ort==='string')form.ort=s.ort}catch(e){}
 
 function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 
 function row(x){
-  const a=alter(x.datum);
+  const a=alter(x.datum),w=wInfo(x);
   const meta=[monat(x.datum),esc(wo(x)),x.preis>0?esc(eur(x.preis)):'',esc(x.notiz)].filter(Boolean).join(' · ');
-  return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${x.g?' · '+(x.gs?'ca. ':'')+kg(x.g)+' kg':''}${a>=SET.warn?'<span class="tag">'+(SET.warn===12?'über 1 Jahr':'ab '+SET.warn+' Monaten')+'</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Entnommen</button></div>`;
+  return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${w.g?' · <span class="wn">'+(w.s==='eingetragen'?'':'≈')+kg(w.g)+' kg<small class="ws">'+w.s+'</small></span>':''}${a>=SET.warn?'<span class="tag">'+(SET.warn===12?'über 1 Jahr':'ab '+SET.warn+' Monaten')+'</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Entnehmen</button></div>`;
 }
 
 function render(){
@@ -373,7 +399,7 @@ function render(){
   const vis=inO.filter(x=>(fArt==='Alle'||x.art===fArt)&&(!ql||[x.art,x.teil,x.notiz,wo(x)].join(' ').toLowerCase().includes(ql)))
     .sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:(+a.nr||0)-(+b.nr||0));
   if(!loaded&&!items.size){$('list').innerHTML='<p class="empty">Wird geladen …</p>'}
-  else if(!vis.length){$('list').innerHTML=`<p class="empty">${inn.length?'Nichts gefunden.':'Die Truhen sind leer.<br>Tippe auf „+ Stück zerwirkt“ oder „+ Einzelpaket“.'}</p>`}
+  else if(!vis.length){$('list').innerHTML=`<p class="empty">${inn.length?'Nichts gefunden.':'Die Truhen sind leer.<br>Tippe auf „+ Stück zerwirkt“, „+ Paket“ oder „Scannen“.'}</p>`}
   else{
     const groups=[...new Set(vis.map(x=>x.art))].sort((a,b)=>order(a)-order(b));
     $('list').innerHTML=groups.map(a=>{const r=vis.filter(x=>x.art===a);return `<section class="grp"><div class="gh"><h2>${esc(a)}</h2><span>${r.length} ${r.length===1?'Paket':'Pakete'} · ${kg(sum(r))} kg</span></div>${r.map(row).join('')}</section>`}).join('');
@@ -406,35 +432,43 @@ function toast(t,u){
 
 function opts(){
   $('oArt').innerHTML=ARTEN.map(a=>`<button type="button" class="chip" data-fa="${esc(a)}">${esc(a)}</button>`).join('');
-  $('oTeil').innerHTML=TEILE.map(t=>`<button type="button" class="chip" data-ft="${t}">${t}</button>`).join('');
+  $('oTeil').innerHTML=['Rücken','Keule','KZ','Blatt','Nacken','Filet','Rippe/Bauch','Gulasch','Hack','Wurst','Leber','Ganz','Sonstiges'].map(t=>t==='KZ'?'<button type="button" class="chip" data-kzt="1">Keule zerlegt</button>':`<button type="button" class="chip" data-ft="${t}">${t}</button>`).join('');
+  $('oKT').innerHTML=KTEILE.map(t=>`<button type="button" class="chip" data-ft="${t}">${t}</button>`).join('');
   $('oOrt').innerHTML=ORTE.map(o=>`<button type="button" class="chip" data-fo="${esc(o)}">${esc(nm(o))}</button>`).join('');
 }
 function sync(){
   for(const [k,v] of [['fa',form.art],['ft',form.teil],['fo',form.ort]])
     for(const b of $('frm').querySelectorAll('[data-'+k+']'))b.setAttribute('aria-pressed',b.dataset[k]===v);
+  const kzOn=KTEILE.includes(form.teil);$('oKT').hidden=!kzOn;const kb=$('frm').querySelector('[data-kzt]');if(kb)kb.setAttribute('aria-pressed',kzOn);
   $('anz').textContent=form.anz;
   $('save').textContent=edit?'Speichern':form.anz>1?form.anz+' Pakete einlagern':'Einlagern';
 }
-function openForm(id){
+function openForm(id,pre){
   const x=id?items.get(id):null;
   opts();if(!ORTE.includes(form.ort))form.ort=ORTE[0];
   edit=x?id:null;delArm=false;
-  if(x){form={...form,art:x.art,teil:x.teil,ort:ORTE.includes(x.ort)?x.ort:form.ort,anz:1};$('kg').value=x.g?String(x.g/1000).replace('.',','):'';$('dat').value=x.datum||today();$('not').value=x.notiz||'';$('preis').value=x.preis>0?String(x.preis).replace('.',','):''}
-  else{form.anz=1;$('kg').value='';$('dat').value=today();$('not').value='';$('preis').value=''}
+  if(x){form={...form,art:x.art,teil:x.teil,ort:ORTE.includes(x.ort)?x.ort:form.ort,anz:1};$('kg').value=x.g?String(x.g/1000).replace('.',','):'';setDate('dat',x.datum||today());$('not').value=x.notiz||'';$('preis').value=x.preis>0?String(x.preis).replace('.',','):''}
+  else{form.anz=1;$('kg').value='';setDate('dat',today());$('not').value='';$('preis').value=''}
   $('fTitle').textContent=x?'Paket bearbeiten':'Einlagern';
   $('anzBox').hidden=!!x;$('del').hidden=!x;$('del').textContent='Löschen';
-  $('scan').value='';$('scanRes').hidden=true;$('saveNext').hidden=!!x;
+  fromScan=!x&&!!pre;$('fScanRes').hidden=true;
+  if(fromScan){
+    if(pre.art&&ARTEN.includes(pre.art))form.art=pre.art;if(pre.teil)form.teil=pre.teil;
+    if(pre.g)$('kg').value=String(pre.g/1000).replace('.',',');if(pre.datum)setDate('dat',pre.datum);if(pre.preis)$('preis').value=String(pre.preis).replace('.',',');
+    $('fScanRes').textContent=scanSummary(pre);$('fScanRes').hidden=false;
+  }
+  $('saveNext').hidden=!!x;$('saveNext').textContent=fromScan?'Einlagern & nächsten scannen':'Einlagern & nächstes Paket';
   sync();$('dlg').showModal();
 }
 
 /* ---------- Etikett-Scan: erkannten Text in Felder übertragen ---------- */
-const ART_KW=[[/\b(rehwild|reh|bock|ricke|kitz|schmalreh)\b/,'Reh'],[/\b(schwarzwild|wildschwein|sau|frischling|überläufer|ueberlaeufer|keiler|bache)\b/,'Schwarzwild'],[/\b(rotwild|rothirsch|hirsch|alttier|schmaltier)\b/,'Rotwild'],[/\b(damwild|damhirsch|dam)\b/,'Damwild']];
-const TEIL_KW=[[/wurst|salami/,'Wurst'],[/leber/,'Leber'],[/gulasch|geschnetzel/,'Gulasch'],[/hack/,'Hack'],[/filet|lende/,'Filet'],[/r[üu]e?cken|ziemer/,'Rücken'],[/keule|schlegel|oberschale|unterschale|nuss|h[üu]fte|haxe/,'Keule'],[/blatt|schulter|\bbug\b/,'Blatt'],[/\bhals\b|tr[äa]ger/,'Hals'],[/rippe|bauch|brust/,'Rippe/Bauch'],[/\bganz\b/,'Ganz']];
+const ART_KW=[[/ reh| (bock|ricke|kitz) /,'Rehwild'],[/ (schwarzwild|wildschwein|frischling|überläufer|ueberlaeufer|keiler|bache)| sau /,'Schwarzwild'],[/ (rotwild|rothirsch|hirsch|alttier|schmaltier)/,'Rotwild'],[/ (damwild|damhirsch)| dam /,'Damwild']];
+const TEIL_KW=[[/wurst|salami/,'Wurst'],[/leber/,'Leber'],[/gulasch|geschnetzel/,'Gulasch'],[/hack/,'Hack'],[/filet|lende/,'Filet'],[/r(ü|u|ue)cken|ziemer/,'Rücken'],[/oberschale/,'Oberschale'],[/unterschale/,'Unterschale'],[/ rolle /,'Rolle'],[/ nu(ss|ß) /,'Nuss'],[/h(ü|u|ue)fte/,'Hüfte'],[/keule|schlegel|haxe/,'Keule'],[/blatt|schulter| bug /,'Blatt'],[/nacken| hals |tr(ä|a|ae)ger/,'Nacken'],[/rippe|bauch|brust/,'Rippe/Bauch'],[/ ganz /,'Ganz']];
 function parseScan(raw){
-  const t=' '+String(raw||'').toLowerCase().replace(/\s+/g,' ')+' ',out={};
-  for(const a of ARTEN)if(t.includes(a.toLowerCase())){out.art=a;break}
-  if(!out.art)for(const [re,a] of ART_KW)if(re.test(t)&&ARTEN.includes(a)){out.art=a;break}
-  for(const [re,x] of TEIL_KW)if(re.test(t)){out.teil=x;break}
+  const t=' '+String(raw||'').toLowerCase().replace(/\s+/g,' ')+' ',w=' '+String(raw||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ')+' ',out={};
+  for(const a of ARTEN)if(w.includes(a.toLowerCase())){out.art=a;break}
+  if(!out.art)for(const [re,a] of ART_KW)if(re.test(w)&&ARTEN.includes(a)){out.art=a;break}
+  for(const [re,x] of TEIL_KW)if(re.test(w)){out.teil=x;break}
   let m=t.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr)\b/);
   if(m){const n=parseFloat(m[1].replace(',','.'));if(n>0)out.g=Math.round(m[2]==='kg'?n*1000:n)}
   const vj=y=>y<100?2000+y:y,ok=(y,mo,d)=>mo>=1&&mo<=12&&d>=1&&d<=31&&y>=2000&&y<=2100;
@@ -446,50 +480,70 @@ function parseScan(raw){
   return out;
 }
 let scanT=0;
+let lastScan=null,fromScan=false;
+function scanSummary(o){
+  const hit=[],miss=[];
+  if(o.art)hit.push(o.art);else miss.push('Wildart');
+  if(o.teil)hit.push(o.teil);else miss.push('Teilstück');
+  if(o.g)hit.push(kg(o.g)+' kg');else miss.push('Gewicht');
+  if(o.datum)hit.push(datum(o.datum));else miss.push('Datum');
+  if(o.preis)hit.push(eur(o.preis));else if(o.preisKg)hit.push(eur(o.preisKg)+'/kg (Gewicht fehlt)');
+  return (hit.length?'Erkannt: '+hit.join(' · '):'Nichts erkannt')+(miss.length?' – bitte prüfen: '+miss.join(', '):'');
+}
 function applyScan(){
   const v=$('scan').value.trim(),res=$('scanRes');
-  if(!v){res.hidden=true;return}
-  const o=parseScan(v),hit=[],miss=[];
-  if(o.art){form.art=o.art;hit.push(o.art)}else miss.push('Wildart');
-  if(o.teil){form.teil=o.teil;hit.push(o.teil)}else miss.push('Teilstück');
-  if(o.g){$('kg').value=String(o.g/1000).replace('.',',');hit.push(kg(o.g)+' kg')}else miss.push('Gewicht');
-  if(o.datum){$('dat').value=o.datum;hit.push(datum(o.datum))}else miss.push('Datum');
-  if(o.preis){$('preis').value=String(o.preis).replace('.',',');hit.push(eur(o.preis))}else if(o.preisKg)hit.push(eur(o.preisKg)+'/kg (Gewicht fehlt)');
-  res.textContent=(hit.length?'Erkannt: '+hit.join(' · '):'Nichts erkannt')+(miss.length?' – bitte prüfen: '+miss.join(', '):'');
-  res.hidden=false;sync();
+  if(!v){res.hidden=true;lastScan=null;return}
+  lastScan=parseScan(v);res.textContent=scanSummary(lastScan);res.hidden=false;
 }
+function openScan(){$('scan').value='';$('scanRes').hidden=true;lastScan=null;$('dlgScan').showModal()}
+$('scanBtn').addEventListener('click',openScan);
+$('scanX').addEventListener('click',()=>$('dlgScan').close());
+$('frmScan').addEventListener('submit',e=>{e.preventDefault();clearTimeout(scanT);applyScan();$('dlgScan').close();openForm(null,lastScan||{})});
 $('scan').addEventListener('input',()=>{clearTimeout(scanT);scanT=setTimeout(applyScan,350)});
 $('paste').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(!t||!t.trim()){toast('Zwischenablage ist leer');return}$('scan').value=t;applyScan()}
   catch(e){toast('Einfügen nicht erlaubt – lang ins Feld tippen → „Einsetzen“')}
 });
 
-let S={art:'Reh',ort:'Stand',rows:[]};
+let S={art:'Rehwild',ort:'Stand',rows:[]};
 let RW={},rwRef=null;
-const rw=a=>{const o={...DEF},x=RW[a];if(x&&typeof x==='object')for(const k of ['ges','r','k','b','h'])if(typeof x[k]==='number'&&isFinite(x[k]))o[k]=x[k];return o};
-const RWK=['ges','r','k','b','h'];
-function satz(){S.rows=KLEIN.includes(S.art)?[{t:'Ganz',n:1,d:1,g:''}]:SATZ.map(([t,n,g])=>{n=satzN(t,n);return {t,n,d:n,g}})}
+const rw=a=>{const o=defOf(a),x=RW[a];if(x&&typeof x==='object')for(const k of ['ges','r','k','b','h','avg'])if(typeof x[k]==='number'&&isFinite(x[k]))o[k]=x[k];return o};
+const RWK=['ges','r','k','b','h','avg'];
+const clampK=(k,n)=>Math.min(k==='avg'?500:100,Math.max(0,n));
+let KZ={};try{KZ=JSON.parse(localStorage.getItem('wt-kz')||'{}')||{}}catch(e){}
+if(KZ.Reh!==undefined&&KZ.Rehwild===undefined){KZ.Rehwild=KZ.Reh;delete KZ.Reh}
+function satz(){
+  if(KLEIN.includes(S.art)){S.rows=[{t:'Ganz',n:1,d:1,g:''}];return}
+  const kz=!!KZ[S.art];S.rows=[];
+  for(const [t,n,g] of SATZ){
+    if(t==='Keule'&&kz){const k=satzN('Keule',2);for(const p of KTEILE)S.rows.push({t:p,n:k,d:k,g:'KeuleT'});continue}
+    const m=satzN(t,n);S.rows.push({t,n:m,d:m,g});
+  }
+}
 function calc(){
-  const W=parseKg($('sW').value),v=rw(S.art),T=(v.r+v.k+v.b+v.h)||1,grp={};
+  const Wi=parseKg($('sW').value),v=rw(S.art),est=!Wi&&v.avg>0,W=Wi||(est?Math.round(v.avg*1000):0),T=(v.r+v.k+v.b+v.h)||1,grp={};
   const U={Rücken:v.r/T,Keule:v.k/T/2,Blatt:v.b/T/2,Rest:v.h/T};
   for(const r of S.rows)if(r.g)grp[r.g]=(grp[r.g]||0)+r.n;
   let kept=0;
   for(const g in MAXU)kept+=U[g]*Math.min(grp[g]||0,MAXU[g]);
+  const kt=S.rows.filter(r=>r.g==='KeuleT'),ktDef=kt.reduce((a,r)=>a+r.d,0),ktN=grp.KeuleT||0;
+  if(kt.length&&ktDef)kept+=(v.k/T)*Math.min(1,ktN/ktDef);
   const wb=W*v.ges/100;
-  for(const r of S.rows)r.w=wb&&r.g&&r.n?Math.round(wb*U[r.g]*Math.min(grp[r.g],MAXU[r.g])/grp[r.g]):0;
+  for(const r of S.rows)r.w=!wb||!r.g||!r.n?0:r.g==='KeuleT'?Math.round(wb*(v.k/T)/Math.max(ktDef,ktN,1)):Math.round(wb*U[r.g]*Math.min(grp[r.g],MAXU[r.g])/grp[r.g]);
   const bags=S.rows.reduce((a,r)=>a+r.n,0);
   const pct=KLEIN.includes(S.art)?(bags?100:0):Math.round(kept*100);
-  return {W,bags,pct,g:S.rows.reduce((a,r)=>a+r.w*r.n,0)};
+  return {W,est,avg:v.avg,bags,pct,g:S.rows.reduce((a,r)=>a+r.w*r.n,0)};
 }
 function sRows(){
   $('sRows').innerHTML=S.rows.map((r,i)=>`<div class="pr"><div class="n">${r.t}<small id="sw${i}"></small></div><div class="step"><button type="button" data-sm="${i}" aria-label="${r.t} weniger">−</button><output id="sn${i}">${r.n}</output><button type="button" data-sp="${i}" aria-label="${r.t} mehr">+</button></div></div>`).join('');
 }
 function sSync(){
   for(const [k,v] of [['sa',S.art],['so',S.ort]])for(const b of $('frmS').querySelectorAll('[data-'+k+']'))b.setAttribute('aria-pressed',b.dataset[k]===v);
+  $('kz').hidden=KLEIN.includes(S.art);$('kz').setAttribute('aria-pressed',!!KZ[S.art]);
   const c=calc();
   S.rows.forEach((r,i)=>{$('sn'+i).textContent=r.n;const f=r.d-r.n;$('sw'+i).innerHTML=(r.w&&r.n?'je ca. '+kg(r.w)+' kg':'')+(f>0?`<span class="tag">${f} weg</span>`:'')});
   const weg=S.rows.filter(r=>r.n<r.d).map(r=>(r.d-r.n)+'× '+r.t);
-  $('sSum').textContent=`${c.bags} ${c.bags===1?'Paket':'Pakete'}`+(c.W&&c.g?` · ca. ${kg(c.g)} kg`:'')+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`)+(weg.length?` · weg: ${weg.join(', ')}`:'');
+  $('sSum').textContent=`${c.bags} ${c.bags===1?'Paket':'Pakete'}`+(c.W&&c.g?` · ca. ${kg(c.g)} kg`+(c.est?` (Ø ${String(c.avg).replace('.',',')} kg)`:''):'')+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`)+(weg.length?` · weg: ${weg.join(', ')}`:'');
   $('sSave').textContent=c.bags?`${c.bags} ${c.bags===1?'Paket':'Pakete'} einlagern`:'Nichts einzulagern';
   $('sSave').disabled=!c.bags;
 }
@@ -505,29 +559,31 @@ function rwNoteSet(){
 }
 function rwRead(){
   const v={};
-  for(const k of RWK){const n=parseFloat($('rw-'+k).value.replace(',','.'));v[k]=isFinite(n)?Math.min(100,Math.max(0,n)):DEF[k]}
+  for(const k of RWK){const n=parseFloat($('rw-'+k).value.replace(',','.'));v[k]=isFinite(n)?clampK(k,n):defOf(S.art)[k]}
   return v;
 }
 function rwSave(){
   const data={...RW};
   write('rw',()=>rwRef&&!ro?rwRef.set(data):null);
 }
+function sWph(){const v=rw(S.art);$('sW').placeholder=v.avg>0?'leer = Ø '+String(v.avg).replace('.',',')+' kg':'optional'}
 function openStueck(){
   S.art=ARTEN.includes(form.art)?form.art:ARTEN[0];S.ort=ORTE.includes(form.ort)?form.ort:ORTE[0];satz();
   $('sArt').innerHTML=ARTEN.map(a=>`<button type="button" class="chip" data-sa="${esc(a)}">${esc(a)}</button>`).join('');
   $('sOrt').innerHTML=ORTE.map(o=>`<button type="button" class="chip" data-so="${esc(o)}">${esc(nm(o))}</button>`).join('');
-  $('sW').value='';$('sDat').value=today();$('sNot').value='';
+  $('sW').value='';setDate('sDat',today());$('sNot').value='';sWph();
   sRows();rwFill();sSync();$('dlgS').showModal();
 }
 $('addSt').addEventListener('click',openStueck);
 $('sW').addEventListener('input',sSync);
 $('rwBox').addEventListener('input',e=>{if(!e.target.id.startsWith('rw-'))return;RW={...RW,[S.art]:rwRead()};rwNoteSet();sSync()});
-$('rwBox').addEventListener('change',e=>{if(!e.target.id.startsWith('rw-'))return;RW={...RW,[S.art]:rwRead()};rwSave();rwFill();sSync()});
-$('rwReset').addEventListener('click',()=>{const n={...RW};delete n[S.art];RW=n;rwSave();rwFill();sSync()});
+$('rwBox').addEventListener('change',e=>{if(!e.target.id.startsWith('rw-'))return;RW={...RW,[S.art]:rwRead()};rwSave();rwFill();sWph();sSync()});
+$('rwReset').addEventListener('click',()=>{const n={...RW};delete n[S.art];RW=n;rwSave();rwFill();sWph();sSync()});
 $('frmS').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.classList.contains('x')){$('dlgS').close();return}
-  if(d.sa){if(d.sa!==S.art){S.art=d.sa;satz();sRows();rwFill()}}
+  if(b.id==='kz'){KZ={...KZ,[S.art]:!KZ[S.art]};try{localStorage.setItem('wt-kz',JSON.stringify(KZ))}catch(err){}satz();sRows()}
+  else if(d.sa){if(d.sa!==S.art){S.art=d.sa;satz();sRows();rwFill();sWph()}}
   else if(d.so)S.ort=d.so;
   else if(d.sm!==undefined){const r=S.rows[+d.sm];r.n=Math.max(0,r.n-1)}
   else if(d.sp!==undefined){const r=S.rows[+d.sp];r.n=Math.min(9,r.n+1)}
@@ -541,7 +597,7 @@ $('frmS').addEventListener('submit',e=>{
   let nr=Math.max(0,...[...items.values()].map(x=>+x.nr||0));
   for(const r of S.rows)for(let i=0;i<r.n;i++){
     const ref=col.doc(),id=ref.id;
-    const n={art:S.art,teil:r.t,g:r.w,gs:!!r.w,ort:S.ort,datum,notiz,nr:++nr,stk,raus:null,ts:Date.now()};
+    const n={art:S.art,teil:r.t,g:r.w,gs:!!r.w&&!c.est,est:!!r.w&&c.est,ort:S.ort,datum,notiz,nr:++nr,stk,raus:null,ts:Date.now()};
     items.set(id,{...n,id});
     write(id,()=>ref.set(n));
   }
@@ -550,6 +606,24 @@ $('frmS').addEventListener('submit',e=>{
   $('dlgS').close();render();
   toast(`${c.bags} Pakete eingelagert`+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`));
 });
+
+const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function dsel(id){return document.querySelector('.dsel[data-for="'+id+'"]').querySelectorAll('select')}
+function dselInit(id){
+  const [d,m,y]=dsel(id),Y=new Date().getFullYear();
+  d.innerHTML=Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}.</option>`).join('');
+  m.innerHTML=MONL.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+  y.innerHTML=Array.from({length:8},(_,i)=>Y-7+i).map(v=>`<option value="${v}">${v}</option>`).join('');
+  const upd=()=>{const yy=+y.value,mm=+m.value,max=new Date(yy,mm,0).getDate();if(+d.value>max)d.value=String(max);$(id).value=yy+'-'+pad(mm)+'-'+pad(+d.value)};
+  for(const x of [d,m,y])x.addEventListener('change',upd);
+}
+function setDate(id,v){
+  const [d,m,y]=dsel(id);let [yy,mm,dd]=parts(v||today());
+  if(!yy||!mm||!dd)[yy,mm,dd]=parts(today());
+  if(![...y.options].some(o=>+o.value===yy)){const o=document.createElement('option');o.value=o.textContent=String(yy);if(yy<+y.options[0].value)y.prepend(o);else y.append(o)}
+  y.value=String(yy);m.value=String(mm);d.value=String(dd);$(id).value=yy+'-'+pad(mm)+'-'+pad(dd);
+}
+dselInit('dat');dselInit('sDat');
 
 opts();
 
@@ -560,7 +634,7 @@ function tRows(){
   $('tRows').innerHTML=TD.map((t,i)=>{const c=inn.filter(x=>x.ort===t.id).length;return `<div class="pr"><div class="n"><input class="in" data-ti="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Truhe" autocomplete="off"><small>${c} ${c===1?'Paket':'Pakete'} drin</small></div><button type="button" class="out" data-td="${i}" ${c||TD.length<2?'disabled':''}>Löschen</button></div>`}).join('');
 }
 let TA=[],TZ=[];
-const RWL=[['ges','Ausbeute'],['r','Rücken'],['k','Keulen'],['b','Blätter'],['h','Hals, Rippe']];
+const RWL=[['ges','Ausbeute %'],['r','Rücken %'],['k','Keulen %'],['b','Blätter %'],['h','Nacken, Rippe %'],['avg','Ø kg']];
 function aRows(){
   const inn=[...items.values()].filter(x=>!x.raus);
   $('aRows').innerHTML=TA.map((t,i)=>{const c=t.o?inn.filter(x=>x.art===t.o).length:0;return `<div class="pr"><div class="n"><input class="in" data-ai="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Wildart" autocomplete="off" ${c?'disabled':''}><small>${c} ${c===1?'Paket':'Pakete'} drin</small></div><button type="button" class="out" data-ad="${i}" ${c||TA.length<2?'disabled':''}>Löschen</button></div>`}).join('');
@@ -587,14 +661,14 @@ $('frmT').addEventListener('input',e=>{
   const d=e.target.dataset;
   if(d.ti!==undefined)TD[+d.ti].n=e.target.value;
   else if(d.ai!==undefined){TA[+d.ai].n=e.target.value;const l=$('rwn'+d.ai);if(l)l.textContent=e.target.value||'Neue Wildart'}
-  else if(d.ri!==undefined){const n=parseFloat(e.target.value.replace(',','.'));TA[+d.ri].v[d.rk]=isFinite(n)?Math.min(100,Math.max(0,n)):DEF[d.rk]}
+  else if(d.ri!==undefined){const n=parseFloat(e.target.value.replace(',','.'));TA[+d.ri].v[d.rk]=isFinite(n)?clampK(d.rk,n):defOf(TA[+d.ri].n)[d.rk]}
 });
 $('frmT').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('x')){$('dlgT').close();return}
   if(b.id==='tAdd'){TD.push({id:'t'+Date.now().toString(36),n:''});tRows();const l=$('tRows').querySelectorAll('input');l[l.length-1].focus()}
   else if(b.dataset.td!==undefined&&!b.disabled){TD.splice(+b.dataset.td,1);tRows()}
-  else if(b.id==='aAdd'){TA.push({o:null,n:'',v:{...DEF}});aRows();rwRows();const l=$('aRows').querySelectorAll('input');l[l.length-1].focus()}
+  else if(b.id==='aAdd'){TA.push({o:null,n:'',v:defOf('')});aRows();rwRows();const l=$('aRows').querySelectorAll('input');l[l.length-1].focus()}
   else if(b.dataset.ad!==undefined&&!b.disabled){TA.splice(+b.dataset.ad,1);aRows();rwRows()}
   else if(b.dataset.zm!==undefined){const i=+b.dataset.zm;TZ[i]=Math.max(0,TZ[i]-1);$('z'+i).textContent=TZ[i]}
   else if(b.dataset.zp!==undefined){const i=+b.dataset.zp;TZ[i]=Math.min(9,TZ[i]+1);$('z'+i).textContent=TZ[i]}
@@ -604,7 +678,7 @@ $('frmT').addEventListener('submit',e=>{
   const l=TD.map(t=>({id:t.id,n:t.n.trim().slice(0,30)||'Truhe'}));if(!l.length)return;
   setTru(l);write('tru',()=>truRef?truRef.set({list:l}):null);
   const arts=[],seen=new Set(),nRW={...RW};
-  for(const t of TA){const n=t.n.trim().slice(0,30);if(!n||seen.has(n))continue;seen.add(n);arts.push(n);if(t.o&&t.o!==n)delete nRW[t.o];if(RWK.every(k=>t.v[k]===DEF[k]))delete nRW[n];else nRW[n]={...t.v}}
+  for(const t of TA){const n=t.n.trim().slice(0,30);if(!n||seen.has(n))continue;seen.add(n);arts.push(n);if(t.o&&t.o!==n)delete nRW[t.o];if(RWK.every(k=>t.v[k]===defOf(n)[k]))delete nRW[n];else nRW[n]={...t.v}}
   for(const k in nRW)if(!seen.has(k))delete nRW[k];
   const warn=Math.max(1,Math.min(120,Math.round(parseFloat(String($('setWarn').value).replace(',','.'))||12)));
   const satzO={};SATZ.forEach(([t],i)=>satzO[t]=TZ[i]);
@@ -619,6 +693,7 @@ $('undo').addEventListener('click',()=>{if(undoFn)undoFn();$('toast').hidden=tru
 $('frm').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.fa)form.art=d.fa;else if(d.ft)form.teil=d.ft;else if(d.fo)form.ort=d.fo;
+  else if(d.kzt)form.teil=KTEILE.includes(form.teil)?'Keule':'Oberschale';
   else if(b.id==='plus')form.anz=Math.min(20,form.anz+1);
   else if(b.id==='minus')form.anz=Math.max(1,form.anz-1);
   else return;
@@ -644,7 +719,8 @@ function saveForm(keep){
   }
   try{localStorage.setItem('wt-last',JSON.stringify({art:form.art,ort:form.ort}))}catch(err){}
   render();
-  if(keep&&!edit){form.anz=1;$('kg').value='';$('preis').value='';$('not').value='';$('dat').value=today();$('scan').value='';$('scanRes').hidden=true;sync();$('dlg').scrollTop=0}
+  if(keep&&!edit&&fromScan){$('dlg').close();openScan()}
+  else if(keep&&!edit){form.anz=1;$('kg').value='';$('preis').value='';$('not').value='';setDate('dat',today());$('fScanRes').hidden=true;sync();$('dlg').scrollTop=0}
   else $('dlg').close();
 }
 
@@ -695,7 +771,7 @@ $('bFile').addEventListener('change',async e=>{
     const d=JSON.parse(await f.text());
     if(d&&d.app==='Wildvorrat'&&d.typ==='nachtrag'&&Array.isArray(d.pakete)){
       const s30=(v,def)=>{v=typeof v==='string'?v.trim().slice(0,30):'';return v||def};
-      const l=d.pakete.filter(x=>x&&typeof x==='object').map(x=>({art:s30(x.art,'Sonstiges'),teil:s30(x.teil,'Sonstiges'),g:typeof x.kg==='number'&&x.kg>0?Math.round(x.kg*1000):0,datum:typeof x.datum==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.datum)?x.datum:today(),truhe:typeof x.truhe==='string'?x.truhe:'',notiz:typeof x.notiz==='string'?x.notiz.slice(0,80):'',preis:typeof x.preis==='number'&&x.preis>0?Math.round(x.preis*100)/100:0}));
+      const l=d.pakete.filter(x=>x&&typeof x==='object').map(x=>({art:(a=>a==='Reh'?'Rehwild':a)(s30(x.art,'Sonstiges')),teil:(t=>t==='Hals'?'Nacken':t)(s30(x.teil,'Sonstiges')),g:typeof x.kg==='number'&&x.kg>0?Math.round(x.kg*1000):0,datum:typeof x.datum==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.datum)?x.datum:today(),truhe:typeof x.truhe==='string'?x.truhe:'',notiz:typeof x.notiz==='string'?x.notiz.slice(0,80):'',preis:typeof x.preis==='number'&&x.preis>0?Math.round(x.preis*100)/100:0}));
       if(!l.length)throw 0;
       pend=null;pendAdd=l;
       $('bConfT').textContent=`Nachtrag: ${l.length} Pakete werden hinzugefügt. Deine vorhandenen Daten bleiben erhalten.`;
