@@ -142,6 +142,9 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
     <div><label class="l" for="dat">Eingefroren am</label><input class="in" id="dat" type="date"></div>
     <div><label class="l" for="not">Notiz</label><input class="in" id="not" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
   </div>
+  <div class="two">
+    <div><label class="l" for="preis">Preis je Paket (€)</label><input class="in" id="preis" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
+  </div>
   <button class="save" id="save" type="submit">Einlagern</button>
   <button class="del" id="del" type="button" hidden>Löschen</button>
 </form></dialog>
@@ -199,9 +202,9 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <fieldset><legend class="big">Sicherung auf Google Drive</legend>
   <p class="hint" id="bInfo" style="font-size:15px;color:inherit"></p>
   <button type="button" class="ghost bigb" id="bSave">Jetzt sichern</button>
-  <label class="ghost lbtn" for="bFile">Sicherung laden</label><input type="file" id="bFile" class="vh" accept=".json,application/json,text/plain">
+  <label class="ghost lbtn" for="bFile">Datei laden (Sicherung oder Nachtrag)</label><input type="file" id="bFile" class="vh" accept=".json,application/json,text/plain">
   <div id="bConf" hidden><p class="note" id="bConfT"></p><button type="button" class="del" id="bYes">Alle Daten ersetzen</button><button type="button" class="ghost" id="bNo">Abbrechen</button></div>
-  <p class="hint">Sichern öffnet das Teilen-Menü: „In Dateien sichern“ → Google Drive → Ordner wählen → Sichern. Laden: Datei auf Google Drive auswählen. Die Daten liegen sonst nur in diesem Handy.</p></fieldset>
+  <p class="hint">Sichern öffnet das Teilen-Menü: „In Dateien sichern“ → Google Drive → Ordner wählen → Sichern. Laden: Datei auf Google Drive auswählen. Eine Sicherung ersetzt alle Daten, ein Nachtrag fügt nur Pakete hinzu. Die Daten liegen sonst nur in diesem Handy.</p></fieldset>
   <fieldset><legend class="big">Truhen</legend>
   <div id="tRows"></div>
   <button type="button" class="ghost" id="tAdd">+ Truhe hinzufügen</button>
@@ -248,7 +251,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.2';
+const VERSION='0.3';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -307,6 +310,8 @@ const jjName=y=>pad(y%100)+'/'+pad((y+1)%100);
 const alter=s=>{const [y,m,d]=parts(s);const t=new Date();let a=(t.getFullYear()-y)*12+(t.getMonth()+1-m);if(t.getDate()<d)a--;return a};
 const kg=g=>(g/1000).toLocaleString('de-DE',{maximumFractionDigits:1});
 const sum=r=>r.reduce((a,x)=>a+(+x.g||0),0);
+const parseEur=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?Math.round(n*100)/100:0};
+const eur=n=>(+n).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const parseKg=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?Math.round(n*1000):0};
 const order=a=>{const i=ARTEN.indexOf(a);return i<0?99:i};
 
@@ -321,7 +326,7 @@ function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 
 function row(x){
   const a=alter(x.datum);
-  const meta=[monat(x.datum),esc(wo(x)),esc(x.notiz)].filter(Boolean).join(' · ');
+  const meta=[monat(x.datum),esc(wo(x)),x.preis>0?esc(eur(x.preis)):'',esc(x.notiz)].filter(Boolean).join(' · ');
   return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${x.g?' · '+(x.gs?'ca. ':'')+kg(x.g)+' kg':''}${a>=SET.warn?'<span class="tag">'+(SET.warn===12?'über 1 Jahr':'ab '+SET.warn+' Monaten')+'</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Raus</button></div>`;
 }
 
@@ -395,8 +400,8 @@ function openForm(id){
   const x=id?items.get(id):null;
   opts();if(!ORTE.includes(form.ort))form.ort=ORTE[0];
   edit=x?id:null;delArm=false;
-  if(x){form={...form,art:x.art,teil:x.teil,ort:ORTE.includes(x.ort)?x.ort:form.ort,anz:1};$('kg').value=x.g?String(x.g/1000).replace('.',','):'';$('dat').value=x.datum||today();$('not').value=x.notiz||''}
-  else{form.anz=1;$('kg').value='';$('dat').value=today();$('not').value=''}
+  if(x){form={...form,art:x.art,teil:x.teil,ort:ORTE.includes(x.ort)?x.ort:form.ort,anz:1};$('kg').value=x.g?String(x.g/1000).replace('.',','):'';$('dat').value=x.datum||today();$('not').value=x.notiz||'';$('preis').value=x.preis>0?String(x.preis).replace('.',','):''}
+  else{form.anz=1;$('kg').value='';$('dat').value=today();$('not').value='';$('preis').value=''}
   $('fTitle').textContent=x?'Paket bearbeiten':'Einlagern';
   $('anzBox').hidden=!!x;$('del').hidden=!x;$('del').textContent='Löschen';
   sync();$('dlg').showModal();
@@ -565,7 +570,7 @@ $('frm').addEventListener('click',e=>{
 
 $('frm').addEventListener('submit',e=>{
   e.preventDefault();
-  const base={art:form.art,teil:form.teil,g:parseKg($('kg').value),ort:form.ort,datum:$('dat').value||today(),notiz:$('not').value.trim().slice(0,80)};
+  const base={art:form.art,teil:form.teil,g:parseKg($('kg').value),ort:form.ort,datum:$('dat').value||today(),notiz:$('not').value.trim().slice(0,80),preis:parseEur($('preis').value)};
   if(edit){
     const id=edit,o=items.get(id),n={...o,...base,gs:o.gs&&base.g===o.g};items.set(id,n);
     write(id,()=>col.doc(id).set(body(n)));toast('Gespeichert');
@@ -620,24 +625,41 @@ async function sichern(){
   try{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok()}
   catch(e){toast('Sichern hat nicht geklappt')}
 }
-let pend=null;
+let pend=null,pendAdd=null;
+function truheVon(t){t=String(t||'').trim().toLowerCase();if(!t)return ORTE[0];const f=TRU.find(x=>x.id.toLowerCase()===t||x.n.toLowerCase()===t)||TRU.find(x=>x.n.toLowerCase().startsWith(t)||t.startsWith(x.n.toLowerCase())||t.startsWith(x.id.toLowerCase()));return f?f.id:ORTE[0]}
 $('bak').addEventListener('click',sichern);
 $('bSave').addEventListener('click',sichern);
 $('bFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   try{
     const d=JSON.parse(await f.text());
+    if(d&&d.app==='Wildvorrat'&&d.typ==='nachtrag'&&Array.isArray(d.pakete)){
+      const s30=(v,def)=>{v=typeof v==='string'?v.trim().slice(0,30):'';return v||def};
+      const l=d.pakete.filter(x=>x&&typeof x==='object').map(x=>({art:s30(x.art,'Sonstiges'),teil:s30(x.teil,'Sonstiges'),g:typeof x.kg==='number'&&x.kg>0?Math.round(x.kg*1000):0,datum:typeof x.datum==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.datum)?x.datum:today(),truhe:typeof x.truhe==='string'?x.truhe:'',notiz:typeof x.notiz==='string'?x.notiz.slice(0,80):'',preis:typeof x.preis==='number'&&x.preis>0?Math.round(x.preis*100)/100:0}));
+      if(!l.length)throw 0;
+      pend=null;pendAdd=l;
+      $('bConfT').textContent=`Nachtrag: ${l.length} Pakete werden hinzugefügt. Deine vorhandenen Daten bleiben erhalten.`;
+      $('bYes').textContent='Pakete hinzufügen';$('bConf').hidden=false;return;
+    }
     if(!d||d.app!=='Wildvorrat'||!d.pakete||typeof d.pakete!=='object')throw 0;
     const p={};for(const [k,v] of Object.entries(d.pakete))if(v&&typeof v==='object'&&!Array.isArray(v))p[String(k)]=v;
     const ei=d.einst&&typeof d.einst==='object'?d.einst:{};
-    pend={pakete:p,einst:ei};
+    pend={pakete:p,einst:ei};pendAdd=null;$('bYes').textContent='Alle Daten ersetzen';
     const drin=Object.values(p).filter(x=>!x.raus).length;
     $('bConfT').textContent=`Sicherung${d.datum?' vom '+tsDatum(d.datum):''}: ${drin} Pakete drin, ${Object.keys(p).length} Einträge insgesamt. Alle Daten in diesem Handy werden dadurch ersetzt.`;
     $('bConf').hidden=false;
   }catch(err){toast('Das ist keine Wildvorrat-Sicherung')}
 });
-$('bNo').addEventListener('click',()=>{pend=null;$('bConf').hidden=true});
+$('bNo').addEventListener('click',()=>{pend=null;pendAdd=null;$('bConf').hidden=true});
 $('bYes').addEventListener('click',()=>{
+  if(pendAdd){
+    let nr=Math.max(0,...Object.values(STORE.pakete).map(x=>+x.nr||0));const neu=[];
+    for(const x of pendAdd){const id=newId()+nr;STORE.pakete[id]={art:x.art,teil:x.teil,g:x.g,gs:false,ort:truheVon(x.truhe),datum:x.datum,notiz:x.notiz,preis:x.preis,nr:++nr,raus:null,ts:Date.now()};if(!ARTEN.includes(x.art)&&!neu.includes(x.art))neu.push(x.art)}
+    const n=pendAdd.length;pendAdd=null;
+    if(neu.length){const sd={arten:[...ARTEN,...neu],satz:SET.satz,warn:SET.warn};STORE.einst.allgemein=sd;applySet(sd);opts();emitDoc('allgemein')}
+    changed();emitCol();$('bConf').hidden=true;$('dlgT').close();
+    toast(`${n} Pakete hinzugefügt – bitte jetzt sichern`);return;
+  }
   if(!pend)return;
   STORE.pakete=pend.pakete;STORE.einst=pend.einst;STORE.meta={gesichert:Date.now(),geaendert:Date.now()-1};
   if(persist())location.reload();
