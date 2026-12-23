@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wildvorrat">
+<script>try{var t=localStorage.getItem('wt-theme');if(t==='dark'||t==='light')document.documentElement.classList.add(t)}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
@@ -15,7 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#11160f);--ink:light-dark(#17201a,#edf1ea);--mut:light-dark(#566359,#a2ad9e);--line:light-dark(#e1e5de,#283124);--card:light-dark(#f3f5f0,#192016);--band:#1c2a1e;--acc:#ff6b1a;--on:#1a1208}
+:root{color-scheme:light;--bg:#fff;--ink:#17201a;--mut:#566359;--line:#e1e5de;--card:#f3f5f0;--note:#fff0e6;--red:#b42318;--band:#1c2a1e;--acc:#ff6b1a;--on:#1a1208}
+:root.dark{color-scheme:dark;--bg:#11160f;--ink:#edf1ea;--mut:#a2ad9e;--line:#2f3a2b;--card:#1b2318;--note:#2b1d12;--red:#ff8a80;--band:#1c2a1e}
+@media (prefers-color-scheme:dark){:root:not(.light){color-scheme:dark;--bg:#11160f;--ink:#edf1ea;--mut:#a2ad9e;--line:#2f3a2b;--card:#1b2318;--note:#2b1d12;--red:#ff8a80}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -54,9 +57,9 @@ h1{font-size:44px}
 <header><div class="wrap">
   <h1>Wildvorrat</h1>
   <div class="stats">
-    <div class="stat"><b id="sPak">–</b><small>Pakete drin</small></div>
+    <div class="stat"><b id="sPak">–</b><small>Beutel drin</small></div>
     <div class="stat"><b id="sKg">–</b><small>kg gesamt (ca.)</small></div>
-    <div class="stat"><b id="sOld">–</b><small>ältestes Paket</small></div>
+    <div class="stat"><b id="sOld">–</b><small>ältester Beutel</small></div>
   </div>
   <div class="split" id="split"></div>
   <button class="duebtn" id="due" type="button" aria-pressed="false" hidden></button>
@@ -69,7 +72,7 @@ h1{font-size:44px}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0 8px}
 .q{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
-.note{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff0e6,#2b1d12);font-size:15px}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--note);font-size:15px}
 </style>
 <div class="bar"><div class="wrap">
   <input id="q" class="q" type="search" placeholder="Suchen: Keule, Toplader, Notiz …" aria-label="Suchen">
@@ -115,7 +118,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .toast{position:fixed;left:16px;right:16px;bottom:88px;margin:0 auto;max-width:480px;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--band);color:#f3f1ea;padding:8px 8px 8px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast button{flex:none;height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600}
 </style>
-<div class="acts"><div class="wrap"><button class="pri" id="addSt">+ Stück zerwirkt</button><button class="sec" id="add">+ Paket</button><button class="sec" id="scanBtn">Scannen</button></div></div>
+<div class="acts"><div class="wrap"><button class="pri" id="addSt">+ Stück zerwirkt</button><button class="sec" id="add">+ Beutel</button><button class="sec" id="scanBtn">Scannen</button></div></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button id="undo">Rückgängig</button></div>
 
 <style>
@@ -144,7 +147,7 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
 #fScanRes{margin:4px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);border-left:5px solid var(--acc)}
 .opts.sub{margin-top:8px;padding-left:10px;border-left:3px solid var(--acc)}
 #frm .ghost{margin:10px 0 0;height:50px}
-.del{width:100%;height:46px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:none;color:light-dark(#b42318,#ff8a80);font-weight:600}
+.del{width:100%;height:46px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--red);font-weight:600}
 </style>
 <dialog id="dlg"><form id="frm">
   <div class="fh"><h2 id="fTitle">Einlagern</h2><button type="button" class="x" id="close" aria-label="Schließen">×</button></div>
@@ -152,17 +155,17 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
   <fieldset><legend>Wildart</legend><div class="opts" id="oArt"></div></fieldset>
   <fieldset><legend>Teilstück</legend><div class="opts" id="oTeil"></div><div class="opts sub" id="oKT" hidden></div><div class="opts" id="oTeil2" style="margin-top:8px"></div></fieldset>
   <div class="two">
-    <div><label class="l" for="kg">Gewicht je Paket (kg)</label><input class="in" id="kg" inputmode="decimal" placeholder="z. B. 1,2" autocomplete="off"></div>
-    <div id="anzBox"><span class="l">Anzahl Pakete</span><div class="step"><button type="button" id="minus" aria-label="Ein Paket weniger">−</button><output id="anz">1</output><button type="button" id="plus" aria-label="Ein Paket mehr">+</button></div></div>
+    <div><label class="l" for="kg">Gewicht je Beutel (kg)</label><input class="in" id="kg" inputmode="decimal" placeholder="z. B. 1,2" autocomplete="off"></div>
+    <div id="anzBox"><span class="l">Anzahl Beutel</span><div class="step"><button type="button" id="minus" aria-label="Ein Beutel weniger">−</button><output id="anz">1</output><button type="button" id="plus" aria-label="Ein Beutel mehr">+</button></div></div>
   </div>
   <fieldset><legend>Truhe</legend><div class="opts" id="oOrt"></div></fieldset>
   <div class="drow"><span class="l">Eingefroren am</span><div class="dsel" data-for="dat"><select class="in" aria-label="Tag"></select><select class="in" aria-label="Monat"></select><select class="in" aria-label="Jahr"></select></div><input type="hidden" id="dat"></div>
   <div class="two">
     <div><label class="l" for="not">Notiz</label><input class="in" id="not" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
-    <div><label class="l" for="preis">Preis je Paket (€)</label><input class="in" id="preis" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
+    <div><label class="l" for="preis">Preis je Beutel (€)</label><input class="in" id="preis" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
   </div>
   <button class="save" id="save" type="submit">Einlagern</button>
-  <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächstes Paket</button>
+  <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächster Beutel</button>
   <button class="del" id="del" type="button" hidden>Löschen</button>
 </form></dialog>
 
@@ -227,12 +230,12 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
     <div><label class="l" for="sW">Gewicht aufgebrochen (kg)</label><input class="in" id="sW" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
   </div>
   <div class="drow"><span class="l">Eingefroren am</span><div class="dsel" data-for="sDat"><select class="in" aria-label="Tag"></select><select class="in" aria-label="Monat"></select><select class="in" aria-label="Jahr"></select></div><input type="hidden" id="sDat"></div>
-  <fieldset><legend class="big">Pakete je Teilstück – Unbrauchbares abziehen</legend>
+  <fieldset><legend class="big">Beutel je Teilstück – Unbrauchbares abziehen</legend>
   <button type="button" class="chip kz" id="kz" aria-pressed="false">Keule zerlegt: Oberschale, Unterschale, Rolle, Nuss, Hüfte</button>
   <div id="sRows"></div></fieldset>
   <p class="sum" id="sSum"></p>
   <details class="rw" id="rwBox"><summary id="rwSum">Anteile ändern</summary>
-    <p class="hint" style="margin-top:0">Anteil vom Gewicht aufgebrochen, je Paket.</p>
+    <p class="hint" style="margin-top:0">Anteil vom Gewicht aufgebrochen, je Beutel.</p>
     <div class="rwg">
       <label>Rücken %<input class="in" id="rw-r" inputmode="decimal"></label>
       <label>Keule je %<input class="in" id="rw-k" inputmode="decimal"></label>
@@ -244,7 +247,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   </details>
   <div style="margin-top:14px"><label class="l" for="sNot">Notiz (optional)</label><input class="in" id="sNot" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
   <button class="save" id="sSave" type="submit">Einlagern</button>
-  <p class="hint">Paketgewicht = Gewicht aufgebrochen × Anteil des Teilstücks. Ohne Gewicht aufgebrochen zeigt die App hier keine kg. Standard Rehwild und andere Wildarten: Rücken 7,7 %, Keule je 8,75 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,4 % (1,4 kg je Keule bei 16 kg). Standard Schwarzwild: Rücken 8,3 %, Keule je 4,9 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,8 % (1,7 kg je Keule bei 35 kg), abgeleitet aus einem Verteilungsschlüssel mit Knochen. Bitte mit eigenen Werten prüfen. Bei zerlegten Keulen verteilt die App das Keulengewicht gleichmäßig auf die Teile.</p>
+  <p class="hint">Beutelgewicht = Gewicht aufgebrochen × Anteil des Teilstücks. Ohne Gewicht aufgebrochen zeigt die App hier keine kg. Standard Rehwild und andere Wildarten: Rücken 7,7 %, Keule je 8,75 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,4 % (1,4 kg je Keule bei 16 kg). Standard Schwarzwild: Rücken 8,3 %, Keule je 4,9 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,8 % (1,7 kg je Keule bei 35 kg), abgeleitet aus einem Verteilungsschlüssel mit Knochen. Bitte mit eigenen Werten prüfen. Bei zerlegten Keulen verteilt die App das Keulengewicht gleichmäßig auf die Teile.</p>
 </form></dialog>
 
 <dialog id="dlgT"><form id="frmT">
@@ -254,25 +257,28 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <button type="button" class="ghost bigb" id="bSave">Jetzt sichern</button>
   <label class="ghost lbtn" for="bFile">Datei laden (Sicherung oder Nachtrag)</label><input type="file" id="bFile" class="vh" accept=".json,application/json,text/plain">
   <div id="bConf" hidden><p class="note" id="bConfT"></p><button type="button" class="del" id="bYes">Alle Daten ersetzen</button><button type="button" class="ghost" id="bNo">Abbrechen</button></div>
-  <p class="hint">Sichern erzeugt eine Sicherungsdatei (Wildvorrat-Datum.json). Je nach Handy öffnet sich das Teilen-Menü oder die Datei wird heruntergeladen. Lege sie danach selbst an einen sicheren Ort, z. B. Google Drive. Laden: diese Datei auswählen. Eine Sicherung ersetzt alle Daten, ein Nachtrag fügt nur Pakete hinzu. Die Daten liegen sonst nur in diesem Handy.</p>
+  <p class="hint">Sichern erzeugt eine Sicherungsdatei (Wildvorrat-Datum.json). Je nach Handy öffnet sich das Teilen-Menü oder die Datei wird heruntergeladen. Lege sie danach selbst an einen sicheren Ort, z. B. Google Drive. Laden: diese Datei auswählen. Eine Sicherung ersetzt alle Daten, ein Nachtrag fügt nur Beutel hinzu. Die Daten liegen sonst nur in diesem Handy.</p>
   <button type="button" class="ghost" id="csv">Liste als Tabelle (CSV)</button>
   <p class="hint" style="margin-top:0">Für Excel oder zum Ausdrucken. Ersetzt nicht die Sicherung.</p></fieldset>
   <fieldset><legend class="big">Truhen</legend>
   <div id="tRows"></div>
   <button type="button" class="ghost" id="tAdd">+ Truhe hinzufügen</button>
-  <p class="hint">Eine Truhe lässt sich erst löschen, wenn keine Pakete mehr drin sind.</p></fieldset>
+  <p class="hint">Eine Truhe lässt sich erst löschen, wenn keine Beutel mehr drin sind.</p></fieldset>
   <fieldset><legend class="big">Wildarten und Haltbarkeit</legend>
   <div class="ah"><span>Wildart</span><span>Monate</span><span></span></div>
   <div id="aRows"></div>
   <button type="button" class="ghost" id="aAdd">+ Wildart hinzufügen</button>
-  <p class="hint">Monate = Empfehlung, wie lange das Wildbret bei −18 °C gut bleibt: Schwarzwild 6, anderes Wild 12. Ab dann zeigt die App „zuerst verbrauchen“, einen Monat vorher „bald verbrauchen“. Nur ein Hinweis, kein Muss. Eine Wildart mit Paketen lässt sich nicht umbenennen oder löschen.</p></fieldset>
+  <p class="hint">Monate = Empfehlung, wie lange das Wildbret bei −18 °C gut bleibt: Schwarzwild 6, anderes Wild 12. Ab dann zeigt die App „zuerst verbrauchen“, einen Monat vorher „bald verbrauchen“. Nur ein Hinweis, kein Muss. Eine Wildart mit Beuteln lässt sich nicht umbenennen oder löschen.</p></fieldset>
+  <fieldset><legend class="big">Darstellung</legend>
+  <div class="opts" id="thm"><button type="button" class="chip" data-th="auto">Wie Handy</button><button type="button" class="chip" data-th="light">Hell</button><button type="button" class="chip" data-th="dark">Dunkel</button></div>
+  <p class="hint">Gilt sofort, nur für dieses Handy.</p></fieldset>
   <details class="rw more"><summary>Mehr: Anteile, Gewichte, Vorschlag</summary>
   <fieldset><legend class="big">Anteile je Wildart (% vom Gewicht aufgebrochen)</legend>
   <div id="rwRows"></div>
-  <p class="hint">Paketgewicht = Gewicht aufgebrochen × Anteil (beim Zerwirken) bzw. Durchschnittsgewicht × Anteil (Pakete ohne Gewicht). Keule und Blatt gelten je Stück, die Summe ist die Ausbeute. Die kg unter den Feldern gelten für das Durchschnittsstück der Wildart.</p></fieldset>
+  <p class="hint">Beutelgewicht = Gewicht aufgebrochen × Anteil (beim Zerwirken) bzw. Durchschnittsgewicht × Anteil (Beutel ohne Gewicht). Keule und Blatt gelten je Stück, die Summe ist die Ausbeute. Die kg unter den Feldern gelten für das Durchschnittsstück der Wildart.</p></fieldset>
   <fieldset><legend class="big">Durchschnittsgewicht aufgebrochen</legend>
   <div id="avgRows"></div>
-  <p class="hint">Gilt nur für Pakete ohne jede Gewichtsangabe: Die App schätzt dann Durchschnittsgewicht × Anteil. Leer oder 0 = keine Schätzung.</p></fieldset>
+  <p class="hint">Gilt nur für Beutel ohne jede Gewichtsangabe: Die App schätzt dann Durchschnittsgewicht × Anteil. Leer oder 0 = keine Schätzung.</p></fieldset>
   <fieldset><legend class="big">Vorschlag bei „Stück zerwirkt“</legend>
   <div id="zRows"></div></fieldset>
   </details>
@@ -311,15 +317,15 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <h3>So geht’s</h3>
   <ol>
     <li><b>+ Stück zerwirkt:</b> Wildart und Truhe wählen, Gewicht aufgebrochen eintragen (freiwillig). Unbrauchbares mit − abziehen, Rest einlagern.</li>
-    <li><b>+ Paket:</b> für einzelne Pakete, z. B. Gulasch, Hackfleisch oder Wurstfleisch.</li>
+    <li><b>+ Beutel:</b> für einzelne Beutel, z. B. Gulasch, Hackfleisch oder Wurstfleisch.</li>
     <li><b>Scannen:</b> Beschriftung eines Beutels mit der Kamera lesen, prüfen, einlagern.</li>
     <li><b>Entnehmen:</b> antippen, Angaben prüfen und bestätigen. Vertippt? „Rückgängig“. Mit dem Filter „Teilstück“ findest du den Beutel schneller. Unten unter „Entnommen“ steht alles, was schon raus ist.</li>
     <li>Ältestes steht oben. Der Farbpunkt zeigt das Jagdjahr – gleichen Punkt auf den Beutel kleben.</li>
-    <li><b>Zuerst verbrauchen:</b> Ab der empfohlenen Haltbarkeit (Schwarzwild 6, anderes Wild 12 Monate bei −18 °C) markiert die App das Paket. Der Knopf oben zeigt nur diese Pakete. Nur ein Hinweis, kein Muss.</li>
+    <li><b>Zuerst verbrauchen:</b> Ab der empfohlenen Haltbarkeit (Schwarzwild 6, anderes Wild 12 Monate bei −18 °C) markiert die App den Beutel. Der Knopf oben zeigt nur diese Beutel. Nur ein Hinweis, kein Muss.</li>
     <li><b>Sichern</b> erzeugt eine Sicherungsdatei (.json), je nach Handy über das Teilen-Menü oder als Download. Lege sie z. B. auf Google Drive ab. Die Daten liegen sonst nur in diesem Handy.</li>
   </ol>
   <button type="button" class="ghost" id="fbI" style="margin-top:16px">Feedback zur App geben</button>
-  <p class="hint">Gewicht in der Liste: <b>eingetragen</b> = selbst eingegeben, <b>berechnet</b> = Gewicht aufgebrochen × Anteil beim Zerwirken, <b>geschätzt</b> = nur bei Paketen ohne jede Gewichtsangabe: Durchschnittsgewicht der Wildart × Anteil (Rehwild 16 kg, Schwarzwild 35 kg, in den Einstellungen änderbar). Die Richtwerte änderst du unter Einstellungen.</p>
+  <p class="hint">Gewicht in der Liste: <b>eingetragen</b> = selbst eingegeben, <b>berechnet</b> = Gewicht aufgebrochen × Anteil beim Zerwirken, <b>geschätzt</b> = nur bei Beuteln ohne jede Gewichtsangabe: Durchschnittsgewicht der Wildart × Anteil (Rehwild 16 kg, Schwarzwild 35 kg, in den Einstellungen änderbar). Die Richtwerte änderst du unter Einstellungen.</p>
   <p class="ver" id="ver"></p>
 </div></dialog>
 
@@ -353,7 +359,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <div id="w3" hidden>
     <ol class="steps">
       <li><b>+ Stück zerwirkt:</b> Wildart wählen, Unbrauchbares abziehen, fertig.</li>
-      <li><b>Entnehmen:</b> Paket antippen und bestätigen.</li>
+      <li><b>Entnehmen:</b> Beutel antippen und bestätigen.</li>
       <li><b>Sichern:</b> ab und zu tippen und die Sicherungsdatei z. B. auf Google Drive ablegen.</li>
     </ol>
   </div>
@@ -363,7 +369,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.14';
+const VERSION='0.15';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -432,8 +438,8 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const parts=s=>String(s||'').split('-').map(Number);
 const monat=s=>{const [y,m]=parts(s);return y&&m?MON[m-1]+' '+String(y).slice(2):'–'};
-const datum=s=>{const [y,m,d]=parts(s);return y?pad(d)+'.'+pad(m)+'.'+String(y).slice(2):''};
-const tsDatum=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2)};
+const datum=s=>{const [y,m,d]=parts(s);return y?pad(d)+'.'+pad(m)+'.'+y:''};
+const tsDatum=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
 const jj=s=>{const [y,m]=parts(s);return m>=4?y:y-1};
 const ci=y=>((y%4)+4)%4;
 const jjName=y=>pad(y%100)+'/'+pad((y+1)%100);
@@ -464,7 +470,7 @@ function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 
 function row(x){
   const w=wInfo(x),dz=due(x);
-  const meta=[monat(x.datum),esc(wo(x)),x.preis>0?esc(eur(x.preis)):'',esc(x.notiz)].filter(Boolean).join(' · ');
+  const meta=[datum(x.datum),esc(wo(x)),x.preis>0?esc(eur(x.preis)):'',esc(x.notiz)].filter(Boolean).join(' · ');
   return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${w.g?' · <span class="wn">'+(w.s==='eingetragen'?'':'≈')+kg(w.g)+' kg<small class="ws">'+w.s+'</small></span>':''}${dz===2?'<span class="tag">zuerst verbrauchen</span>':dz===1?'<span class="tag soft">bald verbrauchen</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Entnehmen</button></div>`;
 }
 
@@ -478,11 +484,11 @@ function render(){
   const yrs=[...new Set(inn.map(x=>jj(x.datum)))].filter(y=>y>0).sort();
   $('lege').innerHTML=yrs.length?'<span>Farbpunkt je Jagdjahr:</span>'+yrs.map(y=>`<span><i class="dot" style="background:${COL[ci(y)]}"></i>${jjName(y)} ${COLN[ci(y)]}</span>`).join(''):'';
 
-  $('split').innerHTML=inn.length?ORTE.map(o=>{const r=inn.filter(x=>x.ort===o);return `<span><b>${esc(nm(o))}</b> ${r.length} ${r.length===1?'Paket':'Pakete'} · ${kg(sum(r))} kg</span>`}).join(''):'';
+  $('split').innerHTML=inn.length?ORTE.map(o=>{const r=inn.filter(x=>x.ort===o);return `<span><b>${esc(nm(o))}</b> ${r.length} Beutel · ${kg(sum(r))} kg</span>`}).join(''):'';
   const dl=inn.filter(x=>due(x)>0);
   if(fDue&&!dl.length)fDue=false;
   $('due').hidden=!dl.length;$('due').setAttribute('aria-pressed',fDue);
-  $('due').innerHTML=fDue?'Alle Pakete zeigen':`<b>${dl.length}</b> ${dl.length===1?'Paket':'Pakete'} zuerst verbrauchen – zeigen`;
+  $('due').innerHTML=fDue?'Alle Beutel zeigen':`<b>${dl.length}</b> Beutel zuerst verbrauchen – zeigen`;
   const pool=fDue?dl:inn;
   const os=ORTE.filter(o=>pool.some(x=>x.ort===o));
   if(fOrt!=='Alle'&&!os.includes(fOrt))fOrt='Alle';
@@ -504,15 +510,15 @@ function render(){
   const vis=inA.filter(x=>(fTeil==='Alle'||x.teil===fTeil)&&(!ql||[x.art,x.teil,x.notiz,wo(x)].join(' ').toLowerCase().includes(ql)))
     .sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:(+a.nr||0)-(+b.nr||0));
   if(!loaded&&!items.size){$('list').innerHTML='<p class="empty">Wird geladen …</p>'}
-  else if(!vis.length){$('list').innerHTML=`<p class="empty">${inn.length?'Nichts gefunden.':'Die Truhen sind leer.<br>Tippe auf „+ Stück zerwirkt“, „+ Paket“ oder „Scannen“.'}</p>`}
+  else if(!vis.length){$('list').innerHTML=`<p class="empty">${inn.length?'Nichts gefunden.':'Die Truhen sind leer.<br>Tippe auf „+ Stück zerwirkt“, „+ Beutel“ oder „Scannen“.'}</p>`}
   else{
     const groups=[...new Set(vis.map(x=>x.art))].sort((a,b)=>order(a)-order(b));
-    $('list').innerHTML=groups.map(a=>{const r=vis.filter(x=>x.art===a);return `<section class="grp"><div class="gh"><h2>${esc(a)}</h2><span>${r.length} ${r.length===1?'Paket':'Pakete'} · ${kg(sum(r))} kg</span></div>${r.map(row).join('')}</section>`}).join('');
+    $('list').innerHTML=groups.map(a=>{const r=vis.filter(x=>x.art===a);return `<section class="grp"><div class="gh"><h2>${esc(a)}</h2><span>${r.length} Beutel · ${kg(sum(r))} kg</span></div>${r.map(row).join('')}</section>`}).join('');
   }
 
   const outs=all.filter(x=>x.raus).sort((a,b)=>a.raus<b.raus?1:a.raus>b.raus?-1:0);
   $('histSum').textContent=`Entnommen (${outs.length})`;
-  $('histList').innerHTML=outs.length?outs.slice(0,60).map(x=>`<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}"></i><div class="main"><span class="t">${esc(x.art)} · ${esc(x.teil)}${x.g?' · '+kg(x.g)+' kg':''}</span><span class="m">entnommen am ${datum(x.raus)}${x.ort?' · '+esc(nm(x.ort)):''}</span></div><button class="out" data-back="${esc(x.id)}">Zurück</button></div>`).join(''):'<p class="m">Noch nichts entnommen.</p>';
+  $('histList').innerHTML=outs.length?outs.slice(0,60).map(x=>`<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}"></i><div class="main"><span class="t">${esc(x.art)} · ${esc(x.teil)}${x.g?' · '+kg(x.g)+' kg':''}</span><span class="m">entnommen am ${datum(x.raus)}${x.datum?' · eingefroren '+datum(x.datum):''}${x.ort?' · '+esc(nm(x.ort)):''}</span></div><button class="out" data-back="${esc(x.id)}">Zurück</button></div>`).join(''):'<p class="m">Noch nichts entnommen.</p>';
 }
 
 function fail(e){msg('Speichern hat nicht geklappt. Bitte gleich nochmal versuchen.')}
@@ -548,7 +554,7 @@ function sync(){
     for(const b of $('frm').querySelectorAll('[data-'+k+']'))b.setAttribute('aria-pressed',b.dataset[k]===v);
   const kzOn=KTEILE.includes(form.teil);$('oKT').hidden=!kzOn;const kb=$('frm').querySelector('[data-kzt]');if(kb)kb.setAttribute('aria-pressed',kzOn);
   $('anz').textContent=form.anz;
-  $('save').textContent=edit?'Speichern':form.anz>1?form.anz+' Pakete einlagern':'Einlagern';
+  $('save').textContent=edit?'Speichern':form.anz>1?form.anz+' Beutel einlagern':'Einlagern';
 }
 function openForm(id,pre){
   const x=id?items.get(id):null;
@@ -556,7 +562,7 @@ function openForm(id,pre){
   edit=x?id:null;delArm=false;
   if(x){form={...form,art:x.art,teil:x.teil,ort:ORTE.includes(x.ort)?x.ort:form.ort,anz:1};$('kg').value=x.g?String(x.g/1000).replace('.',','):'';setDate('dat',x.datum||today());$('not').value=x.notiz||'';$('preis').value=x.preis>0?String(x.preis).replace('.',','):''}
   else{form.anz=1;$('kg').value='';setDate('dat',today());$('not').value='';$('preis').value=''}
-  $('fTitle').textContent=x?'Paket bearbeiten':'Einlagern';
+  $('fTitle').textContent=x?'Beutel bearbeiten':'Einlagern';
   $('anzBox').hidden=!!x;$('del').hidden=!x;$('del').textContent='Löschen';
   fromScan=!x&&!!pre;$('fScanRes').hidden=true;
   if(fromScan){
@@ -564,7 +570,7 @@ function openForm(id,pre){
     if(pre.g)$('kg').value=String(pre.g/1000).replace('.',',');if(pre.datum)setDate('dat',pre.datum);if(pre.preis)$('preis').value=String(pre.preis).replace('.',',');
     $('fScanRes').textContent=scanSummary(pre);$('fScanRes').hidden=false;
   }
-  $('saveNext').hidden=!!x;$('saveNext').textContent=fromScan?'Einlagern & nächsten scannen':'Einlagern & nächstes Paket';
+  $('saveNext').hidden=!!x;$('saveNext').textContent=fromScan?'Einlagern & nächsten scannen':'Einlagern & nächster Beutel';
   sync();$('dlg').showModal();
 }
 
@@ -649,8 +655,8 @@ function sSync(){
   const c=calc();
   S.rows.forEach((r,i)=>{$('sn'+i).textContent=r.n;const f=r.d-r.n;$('sw'+i).innerHTML=(r.w&&r.n?'je ca. '+kg(r.w)+' kg':'')+(f>0?`<span class="tag">${f} weg</span>`:'')});
   const weg=S.rows.filter(r=>r.n<r.d).map(r=>(r.d-r.n)+'× '+r.t);
-  $('sSum').textContent=`${c.bags} ${c.bags===1?'Paket':'Pakete'}`+(c.W&&c.g?` · ca. ${kg(c.g)} kg`:'')+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`)+(weg.length?` · weg: ${weg.join(', ')}`:'');
-  $('sSave').textContent=c.bags?`${c.bags} ${c.bags===1?'Paket':'Pakete'} einlagern`:'Nichts einzulagern';
+  $('sSum').textContent=`${c.bags} Beutel`+(c.W&&c.g?` · ca. ${kg(c.g)} kg`:'')+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`)+(weg.length?` · weg: ${weg.join(', ')}`:'');
+  $('sSave').textContent=c.bags?`${c.bags} Beutel einlagern`:'Nichts einzulagern';
   $('sSave').disabled=!c.bags;
 }
 function rwFill(){
@@ -710,7 +716,7 @@ $('frmS').addEventListener('submit',e=>{
   form.art=S.art;form.ort=S.ort;
   try{localStorage.setItem('wt-last',JSON.stringify({art:form.art,ort:form.ort}))}catch(err){}
   $('dlgS').close();render();
-  toast(`${c.bags} Pakete eingelagert`+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`));
+  toast(`${c.bags} Beutel eingelagert`+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`));
 });
 
 const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -737,13 +743,13 @@ $('add').addEventListener('click',()=>openForm(null));
 function setTru(l){TRU=l;ORTE=TRU.map(t=>t.id)}
 function tRows(){
   const inn=[...items.values()].filter(x=>!x.raus);
-  $('tRows').innerHTML=TD.map((t,i)=>{const c=inn.filter(x=>x.ort===t.id).length;return `<div class="pr"><div class="n"><input class="in" data-ti="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Truhe" autocomplete="off"><small>${c} ${c===1?'Paket':'Pakete'} drin</small></div><button type="button" class="out" data-td="${i}" ${c||TD.length<2?'disabled':''}>Löschen</button></div>`}).join('');
+  $('tRows').innerHTML=TD.map((t,i)=>{const c=inn.filter(x=>x.ort===t.id).length;return `<div class="pr"><div class="n"><input class="in" data-ti="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Truhe" autocomplete="off"><small>${c} Beutel drin</small></div><button type="button" class="out" data-td="${i}" ${c||TD.length<2?'disabled':''}>Löschen</button></div>`}).join('');
 }
 let TA=[],TZ=[];
 const RWL=[['r','Rücken'],['k','Keule je'],['b','Blatt je'],['h','Nacken, Rippe']];
 function aRows(){
   const inn=[...items.values()].filter(x=>!x.raus);
-  $('aRows').innerHTML=TA.map((t,i)=>{const c=t.o?inn.filter(x=>x.art===t.o).length:0;return `<div class="pr"><div class="n"><input class="in" data-ai="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Wildart" autocomplete="off" ${c?'disabled':''}><small>${c} ${c===1?'Paket':'Pakete'} drin</small></div><input class="in mon" data-am="${i}" value="${t.m}" inputmode="numeric" maxlength="2" aria-label="Haltbarkeit ${esc(t.n)} in Monaten" autocomplete="off"><button type="button" class="out" data-ad="${i}" ${c||TA.length<2?'disabled':''}>Löschen</button></div>`}).join('');
+  $('aRows').innerHTML=TA.map((t,i)=>{const c=t.o?inn.filter(x=>x.art===t.o).length:0;return `<div class="pr"><div class="n"><input class="in" data-ai="${i}" value="${esc(t.n)}" maxlength="30" placeholder="Name" aria-label="Name der Wildart" autocomplete="off" ${c?'disabled':''}><small>${c} Beutel drin</small></div><input class="in mon" data-am="${i}" value="${t.m}" inputmode="numeric" maxlength="2" aria-label="Haltbarkeit ${esc(t.n)} in Monaten" autocomplete="off"><button type="button" class="out" data-ad="${i}" ${c||TA.length<2?'disabled':''}>Löschen</button></div>`}).join('');
 }
 function rwRows(){
   $('rwRows').innerHTML=`<div class="g5 gl">${RWL.map(([k,l])=>`<span>${l}</span>`).join('')}<span>Summe</span></div>`+TA.map((t,i)=>`<div class="sr"><b id="rwn${i}">${esc(t.n||'Neue Wildart')}</b><div class="g5">${RWL.map(([k,l])=>`<div class="cell"><input class="in" data-ri="${i}" data-rk="${k}" value="${String(t.v[k]).replace('.',',')}" inputmode="decimal" aria-label="${l} % ${esc(t.n)}" autocomplete="off"><small class="kgp" id="kp${i}${k}"></small></div>`).join('')}<div class="cell sumc"><span id="rws${i}"></span><small class="kgp" id="kps${i}"></small></div></div></div>`).join('');
@@ -763,11 +769,16 @@ function setOpen(){
   TD=TRU.map(t=>({...t}));
   TA=ARTEN.map(a=>({o:a,n:a,v:{...rw(a)},m:hbOf(a)}));
   TZ=SATZ.map(([t,n])=>satzN(t,n));
-  tRows();aRows();rwRows();zRows();
+  tRows();aRows();rwRows();zRows();thSync();
   $('bConf').hidden=true;renderBak();
   $('dlgT').showModal();
 }
 $('tEdit').addEventListener('click',setOpen);
+/* ---------- Darstellung: wie Handy / hell / dunkel ---------- */
+const thGet=()=>{try{const t=localStorage.getItem('wt-theme');return t==='dark'||t==='light'?t:'auto'}catch(e){return 'auto'}};
+function thSync(){const t=thGet();for(const b of $('thm').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.th===t)}
+function thSet(t){const r=document.documentElement.classList;r.remove('dark','light');if(t!=='auto')r.add(t);try{if(t==='auto')localStorage.removeItem('wt-theme');else localStorage.setItem('wt-theme',t)}catch(e){}thSync()}
+$('thm').addEventListener('click',e=>{const b=e.target.closest('button');if(b)thSet(b.dataset.th)});
 $('ver').textContent='Version '+VERSION;
 $('info').addEventListener('click',()=>$('dlgI').showModal());
 $('infoX').addEventListener('click',()=>$('dlgI').close());
@@ -831,7 +842,7 @@ function saveForm(keep){
       items.set(id,{...n,id});
       write(id,()=>ref.set(n));
     }
-    toast(form.anz>1?form.anz+' Pakete eingelagert':'Eingelagert');
+    toast(form.anz>1?form.anz+' Beutel eingelagert':'Eingelagert');
   }
   try{localStorage.setItem('wt-last',JSON.stringify({art:form.art,ort:form.ort}))}catch(err){}
   render();
@@ -866,7 +877,7 @@ function openEntnahme(id){
   const rows=[['Wildart',x.art],['Teilstück',x.teil],['Gewicht',w.g?(w.s==='eingetragen'?'':'≈ ')+kg(w.g)+' kg ('+w.s+')':'–'],['Truhe',wo(x)||'–'],
     ['Eingefroren',datum(x.datum)+(a>=1?' · '+a+(a===1?' Monat':' Monate'):' · unter 1 Monat')]];
   const bd=bisD(x),dz=due(x);
-  if(bd)rows.push(['Verbrauchen bis',monat(iso(bd))+' (Empfehlung)'+(dz===2?' · zuerst verbrauchen':dz===1?' · bald verbrauchen':'')]);
+  if(bd)rows.push(['Verbrauchen bis',datum(iso(bd))+' (Empfehlung)'+(dz===2?' · zuerst verbrauchen':dz===1?' · bald verbrauchen':'')]);
   rows.push(['Farbpunkt','Jagdjahr '+jjName(y)+' · '+COLN[ci(y)]]);
   if(x.preis>0)rows.push(['Preis',eur(x.preis)]);
   if(x.notiz)rows.push(['Notiz',x.notiz]);
@@ -912,15 +923,15 @@ $('bFile').addEventListener('change',async e=>{
       const l=d.pakete.filter(x=>x&&typeof x==='object').map(x=>({art:(a=>a==='Reh'?'Rehwild':a)(s30(x.art,'Sonstiges')),teil:(t=>({Hals:'Nacken',Hack:'Hackfleisch',Wurst:'Wurstfleisch'})[t]||t)(s30(x.teil,'Sonstiges')),g:typeof x.kg==='number'&&x.kg>0?Math.round(x.kg*1000):0,datum:typeof x.datum==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.datum)?x.datum:today(),truhe:typeof x.truhe==='string'?x.truhe:'',notiz:typeof x.notiz==='string'?x.notiz.slice(0,80):'',preis:typeof x.preis==='number'&&x.preis>0?Math.round(x.preis*100)/100:0}));
       if(!l.length)throw 0;
       pend=null;pendAdd=l;
-      $('bConfT').textContent=`Nachtrag: ${l.length} Pakete werden hinzugefügt. Deine vorhandenen Daten bleiben erhalten.`;
-      $('bYes').textContent='Pakete hinzufügen';$('bConf').hidden=false;return;
+      $('bConfT').textContent=`Nachtrag: ${l.length} Beutel werden hinzugefügt. Deine vorhandenen Daten bleiben erhalten.`;
+      $('bYes').textContent='Beutel hinzufügen';$('bConf').hidden=false;return;
     }
     if(!d||d.app!=='Wildvorrat'||!d.pakete||typeof d.pakete!=='object')throw 0;
     const p={};for(const [k,v] of Object.entries(d.pakete))if(v&&typeof v==='object'&&!Array.isArray(v))p[String(k)]=v;
     const ei=d.einst&&typeof d.einst==='object'?d.einst:{};
     pend={pakete:p,einst:ei};pendAdd=null;$('bYes').textContent='Alle Daten ersetzen';
     const drin=Object.values(p).filter(x=>!x.raus).length;
-    $('bConfT').textContent=`Sicherung${d.datum?' vom '+tsDatum(d.datum):''}: ${drin} Pakete drin, ${Object.keys(p).length} Einträge insgesamt. Alle Daten in diesem Handy werden dadurch ersetzt.`;
+    $('bConfT').textContent=`Sicherung${d.datum?' vom '+tsDatum(d.datum):''}: ${drin} Beutel drin, ${Object.keys(p).length} Einträge insgesamt. Alle Daten in diesem Handy werden dadurch ersetzt.`;
     $('bConf').hidden=false;
   }catch(err){toast('Das ist keine Wildvorrat-Sicherung')}
 });
@@ -932,7 +943,7 @@ $('bYes').addEventListener('click',()=>{
     const n=pendAdd.length;pendAdd=null;
     if(neu.length){const sd=setDoc([...ARTEN,...neu]);STORE.einst.allgemein=sd;applySet(sd);opts();emitDoc('allgemein')}
     changed();emitCol();$('bConf').hidden=true;$('dlgT').close();
-    toast(`${n} Pakete hinzugefügt – bitte jetzt sichern`);return;
+    toast(`${n} Beutel hinzugefügt – bitte jetzt sichern`);return;
   }
   if(!pend)return;
   STORE.pakete=pend.pakete;STORE.einst=pend.einst;STORE.meta={gesichert:Date.now(),geaendert:Date.now()-1};
@@ -956,9 +967,9 @@ function csvText(){
   return {text:'\uFEFF'+[head.join(';'),...rows].join('\r\n')+'\r\n',n:l.filter(x=>!x.raus).length};
 }
 async function csvExport(){
-  const c=csvText();if(!items.size){toast('Noch keine Pakete');return}
+  const c=csvText();if(!items.size){toast('Noch keine Beutel');return}
   const ok=await teilen(new File([c.text],'Wildvorrat-Liste-'+today()+'.csv',{type:'text/csv'}));
-  if(ok)toast(`Liste erstellt · ${c.n} Pakete in der Truhe`);
+  if(ok)toast(`Liste erstellt · ${c.n} Beutel in der Truhe`);
 }
 
 /* ---------- Feedback über das Teilen-Menü (WhatsApp, Nachrichten, Mail …) ---------- */
@@ -967,7 +978,7 @@ function openFeedback(){fbRate='';$('fbTxt').value='';for(const b of $('fbR').qu
 function fbText(){
   const ua=navigator.userAgent||'',ger=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':'anderes Gerät';
   const drin=[...items.values()].filter(x=>!x.raus).length;
-  const text=`Bewertung: ${fbRate||'–'}\n\n${$('fbTxt').value.trim()||'(kein Text)'}\n\n– Wildvorrat ${VERSION} · ${ger} · ${drin} Pakete in der Truhe`;
+  const text=`Bewertung: ${fbRate||'–'}\n\n${$('fbTxt').value.trim()||'(kein Text)'}\n\n– Wildvorrat ${VERSION} · ${ger} · ${drin} Beutel in der Truhe`;
   return text;
 }
 $('fbI').addEventListener('click',()=>{$('dlgI').close();openFeedback()});
