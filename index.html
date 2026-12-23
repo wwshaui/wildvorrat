@@ -249,12 +249,12 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <dialog id="dlgT"><form id="frmT">
   <div class="fh"><h2>Einstellungen</h2><button type="button" class="x" aria-label="Schließen">×</button></div>
-  <fieldset><legend class="big">Sicherung auf Google Drive</legend>
+  <fieldset><legend class="big">Sicherung (Datei)</legend>
   <p class="hint" id="bInfo" style="font-size:15px;color:inherit"></p>
   <button type="button" class="ghost bigb" id="bSave">Jetzt sichern</button>
   <label class="ghost lbtn" for="bFile">Datei laden (Sicherung oder Nachtrag)</label><input type="file" id="bFile" class="vh" accept=".json,application/json,text/plain">
   <div id="bConf" hidden><p class="note" id="bConfT"></p><button type="button" class="del" id="bYes">Alle Daten ersetzen</button><button type="button" class="ghost" id="bNo">Abbrechen</button></div>
-  <p class="hint">Sichern öffnet das Teilen-Menü: „In Dateien sichern“ → Google Drive → Ordner wählen → Sichern. Laden: Datei auf Google Drive auswählen. Eine Sicherung ersetzt alle Daten, ein Nachtrag fügt nur Pakete hinzu. Die Daten liegen sonst nur in diesem Handy.</p>
+  <p class="hint">Sichern erzeugt eine Sicherungsdatei (Wildvorrat-Datum.json). Je nach Handy öffnet sich das Teilen-Menü oder die Datei wird heruntergeladen. Lege sie danach selbst an einen sicheren Ort, z. B. Google Drive. Laden: diese Datei auswählen. Eine Sicherung ersetzt alle Daten, ein Nachtrag fügt nur Pakete hinzu. Die Daten liegen sonst nur in diesem Handy.</p>
   <button type="button" class="ghost" id="csv">Liste als Tabelle (CSV)</button>
   <p class="hint" style="margin-top:0">Für Excel oder zum Ausdrucken. Ersetzt nicht die Sicherung.</p></fieldset>
   <fieldset><legend class="big">Truhen</legend>
@@ -316,7 +316,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
     <li><b>Entnehmen:</b> antippen, Angaben prüfen und bestätigen. Vertippt? „Rückgängig“. Mit dem Filter „Teilstück“ findest du den Beutel schneller. Unten unter „Entnommen“ steht alles, was schon raus ist.</li>
     <li>Ältestes steht oben. Der Farbpunkt zeigt das Jagdjahr – gleichen Punkt auf den Beutel kleben.</li>
     <li><b>Zuerst verbrauchen:</b> Ab der empfohlenen Haltbarkeit (Schwarzwild 6, anderes Wild 12 Monate bei −18 °C) markiert die App das Paket. Der Knopf oben zeigt nur diese Pakete. Nur ein Hinweis, kein Muss.</li>
-    <li><b>Sichern</b> legt eine Datei auf Google Drive. Die Daten liegen sonst nur in diesem Handy.</li>
+    <li><b>Sichern</b> erzeugt eine Sicherungsdatei (.json), je nach Handy über das Teilen-Menü oder als Download. Lege sie z. B. auf Google Drive ab. Die Daten liegen sonst nur in diesem Handy.</li>
   </ol>
   <button type="button" class="ghost" id="fbI" style="margin-top:16px">Feedback zur App geben</button>
   <p class="hint">Gewicht in der Liste: <b>eingetragen</b> = selbst eingegeben, <b>berechnet</b> = Gewicht aufgebrochen × Anteil beim Zerwirken, <b>geschätzt</b> = nur bei Paketen ohne jede Gewichtsangabe: Durchschnittsgewicht der Wildart × Anteil (Rehwild 16 kg, Schwarzwild 35 kg, in den Einstellungen änderbar). Die Richtwerte änderst du unter Einstellungen.</p>
@@ -330,7 +330,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   </div></fieldset>
   <div style="margin-top:14px"><label class="l" for="fbTxt">Was fehlt, was stört? (freiwillig)</label><textarea class="in ta" id="fbTxt" rows="3" maxlength="1500" autocomplete="off"></textarea></div>
   <button class="save" type="submit">Feedback senden</button>
-  <p class="hint">Öffnet deine Mail-App mit dem Text. Du siehst alles, bevor du sendest.</p>
+  <p class="hint">Öffnet das Teilen-Menü: WhatsApp, Nachrichten oder eine andere App wählen und an die Person schicken, von der du die App hast. Du siehst alles, bevor du sendest.</p>
 </form></dialog>
 
 <style>
@@ -354,7 +354,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
     <ol class="steps">
       <li><b>+ Stück zerwirkt:</b> Wildart wählen, Unbrauchbares abziehen, fertig.</li>
       <li><b>Entnehmen:</b> Paket antippen und bestätigen.</li>
-      <li><b>Sichern:</b> ab und zu tippen, dann liegt eine Kopie auf Google Drive.</li>
+      <li><b>Sichern:</b> ab und zu tippen und die Sicherungsdatei z. B. auf Google Drive ablegen.</li>
     </ol>
   </div>
   <button class="save" id="wGo" type="submit">Weiter</button>
@@ -363,9 +363,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.12';
-/* Feedback geht an diese Mail-Adresse. Leer = Empfänger in der Mail-App selbst eintragen. */
-const FEEDBACK_AN='';
+const VERSION='0.13';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -874,7 +872,7 @@ $('eOk').addEventListener('click',()=>{const id=eId,x=items.get(id);$('dlgE').cl
 $('eNo').addEventListener('click',()=>{$('dlgE').close();eId=null});
 $('eX').addEventListener('click',()=>{$('dlgE').close();eId=null});
 
-/* ---------- Sicherung auf Google Drive (per Datei) ---------- */
+/* ---------- Sicherung per Datei (Teilen-Menü oder Download) ---------- */
 function renderBak(){
   /* Ruhig erinnern: orange erst, wenn Änderungen länger als 7 Tage ungesichert sind */
   const g=STORE.meta.gesichert,c=STORE.meta.geaendert,P=Object.values(STORE.pakete),n=P.length,TAG=864e5,now=Date.now();
@@ -889,11 +887,11 @@ async function sichern(){
   const name='Wildvorrat-'+today()+'.json';
   const data=JSON.stringify({app:'Wildvorrat',v:1,datum:new Date().toISOString(),pakete:STORE.pakete,einst:STORE.einst},null,1);
   const file=new File([data],name,{type:'application/json'});
-  const ok=()=>{STORE.meta.gesichert=Date.now();persist();renderBak();toast('Sicherung erstellt')};
+  const ok=dl=>{STORE.meta.gesichert=Date.now();persist();renderBak();toast(dl?'Sicherungsdatei heruntergeladen – bitte z. B. auf Google Drive ablegen':'Sicherungsdatei erstellt')};
   try{
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});ok();return}
   }catch(e){if(e&&e.name==='AbortError')return}
-  try{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok()}
+  try{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok(true)}
   catch(e){toast('Sichern hat nicht geklappt')}
 }
 let pend=null,pendAdd=null;
@@ -958,19 +956,24 @@ async function csvExport(){
   if(ok)toast(`Liste erstellt · ${c.n} Pakete in der Truhe`);
 }
 
-/* ---------- Feedback per Mail ---------- */
+/* ---------- Feedback über das Teilen-Menü (WhatsApp, Nachrichten, Mail …) ---------- */
 let fbRate='';
 function openFeedback(){fbRate='';$('fbTxt').value='';for(const b of $('fbR').querySelectorAll('button'))b.setAttribute('aria-pressed','false');$('dlgF').showModal()}
-function fbMail(){
+function fbText(){
   const ua=navigator.userAgent||'',ger=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':'anderes Gerät';
   const drin=[...items.values()].filter(x=>!x.raus).length;
   const text=`Bewertung: ${fbRate||'–'}\n\n${$('fbTxt').value.trim()||'(kein Text)'}\n\n– Wildvorrat ${VERSION} · ${ger} · ${drin} Pakete in der Truhe`;
-  return 'mailto:'+encodeURIComponent(FEEDBACK_AN).replace('%40','@')+'?subject='+encodeURIComponent('Wildvorrat Feedback ('+VERSION+')')+'&body='+encodeURIComponent(text);
+  return text;
 }
 $('fbI').addEventListener('click',()=>{$('dlgI').close();openFeedback()});
 $('fbX').addEventListener('click',()=>$('dlgF').close());
 $('fbR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fbRate=fbRate===b.dataset.r?'':b.dataset.r;for(const x of $('fbR').querySelectorAll('button'))x.setAttribute('aria-pressed',x.dataset.r===fbRate)});
-$('frmF').addEventListener('submit',e=>{e.preventDefault();const u=fbMail();$('dlgF').close();toast('Danke! Die Mail-App öffnet sich.');location.href=u});
+$('frmF').addEventListener('submit',async e=>{
+  e.preventDefault();const t=fbText();
+  if(navigator.share){try{await navigator.share({title:'Wildvorrat Feedback',text:t});$('dlgF').close();toast('Danke für dein Feedback!');return}catch(err){if(err&&err.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t);$('dlgF').close();toast('Text kopiert – z. B. in WhatsApp einfügen und senden')}
+  catch(err){$('fbTxt').value=t;$('fbTxt').select();toast('Text markiert – bitte kopieren und senden')}
+});
 
 /* ---------- Start-Assistent (nur beim ersten Start) ---------- */
 let wStep=1,wT=[],wA=[];
