@@ -244,7 +244,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   </details>
   <div style="margin-top:14px"><label class="l" for="sNot">Notiz (optional)</label><input class="in" id="sNot" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
   <button class="save" id="sSave" type="submit">Einlagern</button>
-  <p class="hint">Paketgewicht = Gewicht aufgebrochen × Anteil des Teilstücks. Ohne Gewicht aufgebrochen zeigt die App hier keine kg. Standard für jede Wildart: Rücken 7,7 %, Keule je 8,75 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,4 %. Das entspricht 1,4 kg je Keule bei 16 kg. Die Verhältnisse der übrigen Teile stammen aus einer Beispielrechnung für ein Schmalreh. Bitte mit eigenen Werten prüfen. Bei zerlegten Keulen verteilt die App das Keulengewicht gleichmäßig auf die Teile.</p>
+  <p class="hint">Paketgewicht = Gewicht aufgebrochen × Anteil des Teilstücks. Ohne Gewicht aufgebrochen zeigt die App hier keine kg. Standard Rehwild und andere Wildarten: Rücken 7,7 %, Keule je 8,75 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,4 % (1,4 kg je Keule bei 16 kg). Standard Schwarzwild: Rücken 8,3 %, Keule je 4,9 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,8 % (1,7 kg je Keule bei 35 kg), abgeleitet aus einem Verteilungsschlüssel mit Knochen. Bitte mit eigenen Werten prüfen. Bei zerlegten Keulen verteilt die App das Keulengewicht gleichmäßig auf die Teile.</p>
 </form></dialog>
 
 <dialog id="dlgT"><form id="frmT">
@@ -363,7 +363,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.13';
+const VERSION='0.14';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -375,6 +375,9 @@ if(!STORE.meta||typeof STORE.meta!=='object')STORE.meta={};
  const al=STORE.einst.allgemein;if(al&&Array.isArray(al.arten)&&al.arten.includes('Reh')){al.arten=al.arten.map(a=>a==='Reh'?'Rehwild':a);mig=true}
  const rv=STORE.einst.richtwerte;if(rv&&rv.Reh&&!rv.Rehwild){rv.Rehwild=rv.Reh;delete rv.Reh;mig=true}
  if(!STORE.einst.anteile&&rv&&typeof rv==='object'){const an={};for(const [a,o] of Object.entries(rv))if(o&&typeof o.avg==='number')an[a]={avg:o.avg};STORE.einst.anteile=an;mig=true}
+ /* 0.14: Schwarzwild mit den alten Standardwerten → neue Schwarzwild-Standardwerte nutzen */
+ const sw=STORE.einst.anteile&&STORE.einst.anteile.Schwarzwild;
+ if(sw&&sw.r===7.7&&sw.k===8.75&&sw.b===3.7&&sw.h===8.4){for(const k of ['r','k','b','h'])delete sw[k];if(!(sw.avg>0)||sw.avg===35)delete STORE.einst.anteile.Schwarzwild;mig=true}
  if(mig)try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){}}
 const subs={col:[],doc:{}};
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -410,8 +413,10 @@ const KTEILE=['Oberschale','Unterschale','Rolle','Nuss','Hüfte'];
 const TEILE=['Rücken','Keule',...KTEILE,'Blatt','Nacken','Filet','Rippe/Bauch','Gulasch','Hackfleisch','Wurstfleisch'];
 const KLEIN=['Hase','Fasan','Ente'];
 const DEF={r:7.7,k:8.75,b:3.7,h:8.4};
+/* Schwarzwild: abgeleitet aus dem Verteilungsschlüssel mit Knochen (Rücken 17, Keulen 20, Blätter 15, Nacken+Wand 18 %) × 0,49 wie beim Rehwild */
+const DEFA={Schwarzwild:{r:8.3,k:4.9,b:3.7,h:8.8}};
 const AVGD={Rehwild:16,Schwarzwild:35};
-const defOf=a=>({...DEF,avg:AVGD[a]||0});
+const defOf=a=>({...DEF,...(DEFA[a]||{}),avg:AVGD[a]||0});
 const MAXU={Rücken:1,Keule:2,Blatt:2,Rest:1};
 const SATZ=[['Rücken',1,'Rücken'],['Keule',2,'Keule'],['Blatt',2,'Blatt'],['Nacken',1,'Rest'],['Rippe/Bauch',1,'Rest'],['Gulasch',0,'Rest'],['Hackfleisch',0,'Rest']];
 let TRU=[{id:'Stand',n:'Standtruhe'},{id:'Toplader',n:'Toplader'}],truRef=null,TD=[];
