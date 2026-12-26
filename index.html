@@ -111,14 +111,18 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 
 <style>
 .acts{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 12px}
-.acts .wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.acts .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
+.acts .wrap button{font-size:17px;padding:0 2px}
+.acts .wrap .mic{font-size:15px}
+.acts .mic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:2px solid var(--acc);background:none;color:var(--ink);font-size:16px}
+.acts .mic svg{width:24px;height:24px;color:var(--acc)}
 .acts button{height:56px;padding:0 6px;border-radius:12px;font:700 20px/1.05 "Barlow Condensed",sans-serif;overflow:hidden}
 .pri{border:0;background:var(--acc);color:var(--on)}
 .sec{border:2px solid var(--ink);background:none}
 .toast{position:fixed;left:16px;right:16px;bottom:88px;margin:0 auto;max-width:480px;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--band);color:#f3f1ea;padding:8px 8px 8px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast button{flex:none;height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600}
 </style>
-<div class="acts"><div class="wrap"><button class="pri" id="addSt">+ Stück zerwirkt</button><button class="sec" id="add">+ Beutel</button><button class="sec" id="scanBtn">Scannen</button></div></div>
+<div class="acts"><div class="wrap"><button class="pri" id="addSt">+ Stück zerwirkt</button><button class="sec" id="add">+ Beutel</button><button class="sec" id="scanBtn">Scannen</button><button class="mic" id="voiceBtn" aria-label="Spracheingabe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z" fill="currentColor"/></svg>Sprechen</button></div></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastT"></span><button id="undo">Rückgängig</button></div>
 
 <style>
@@ -167,6 +171,30 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
   <button class="save" id="save" type="submit">Einlagern</button>
   <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächster Beutel</button>
   <button class="del" id="del" type="button" hidden>Löschen</button>
+</form></dialog>
+
+<style>
+.vz{text-align:center}
+.vmic{width:120px;height:120px;border-radius:50%;margin:18px auto 6px;display:flex;align-items:center;justify-content:center;border:4px solid var(--acc);background:var(--acc);color:var(--on)}
+.vmic svg{width:58px;height:58px}
+.vmic.on{background:#d92d20;border-color:#d92d20;color:#fff;animation:vp 1.2s ease-out infinite}
+@keyframes vp{0%{box-shadow:0 0 0 0 rgba(217,45,32,.55)}100%{box-shadow:0 0 0 26px rgba(217,45,32,0)}}
+.vst{font-size:20px;font-weight:700;margin:6px 0 0;min-height:28px}
+.vex{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--card);text-align:start;font-size:15px}
+.vex b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.vq{margin:14px 0 0;padding:12px;border-radius:12px;border:2px solid var(--acc);text-align:start}
+.vq p{margin:0 0 8px;font-size:18px;font-weight:700}
+.vres{text-align:start}
+</style>
+<dialog id="dlgV"><form id="frmV" class="vz">
+  <div class="fh"><h2>Sprechen</h2><button type="button" class="x" id="vX" aria-label="Schließen">×</button></div>
+  <button type="button" class="vmic" id="vMic" aria-label="Mikrofon an oder aus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z" fill="currentColor"/></svg></button>
+  <p class="vst" id="vSt">Tippen und sprechen</p>
+  <div class="vex" id="vEx"><b>Einlagern, z. B.</b>„Rehwild Keule 1,4 Kilo Standtruhe“<b style="margin-top:8px">Entnehmen, z. B.</b>„Entnehme Rehwild Keule“</div>
+  <textarea class="in ta" id="vTxt" rows="2" placeholder="Erkannter Text – hier auch tippen oder mit dem Tastatur-Mikrofon diktieren" autocomplete="off" style="margin-top:12px"></textarea>
+  <div class="vq" id="vQ" hidden><p id="vQt"></p><div class="opts" id="vQo"></div></div>
+  <p class="scanres vres" id="vRes" hidden></p>
+  <button class="save" id="vGo" type="submit" hidden>Weiter</button>
 </form></dialog>
 
 <dialog id="dlgScan"><form id="frmScan">
@@ -321,6 +349,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
     <li><b>Scannen:</b> Beschriftung eines Beutels mit der Kamera lesen, prüfen, einlagern.</li>
     <li><b>Entnehmen:</b> antippen, Angaben prüfen und bestätigen. Vertippt? „Rückgängig“. Mit dem Filter „Teilstück“ findest du den Beutel schneller. Unten unter „Entnommen“ steht alles, was schon raus ist.</li>
     <li>Ältestes steht oben. Der Farbpunkt zeigt das Jagdjahr – gleichen Punkt auf den Beutel kleben.</li>
+    <li><b>Sprechen:</b> Mikrofon antippen und z. B. „Rehwild Keule 1,4 Kilo Standtruhe“ oder „Entnehme Rehwild Keule“ sagen. Fehlt etwas, fragt die App nach. Vor dem Speichern prüfst du alles.</li>
     <li><b>Zuerst verbrauchen:</b> Ab der empfohlenen Haltbarkeit (Schwarzwild 6, anderes Wild 12 Monate bei −18 °C) markiert die App den Beutel. Der Knopf oben zeigt nur diese Beutel. Nur ein Hinweis, kein Muss.</li>
     <li><b>Sichern</b> erzeugt eine Sicherungsdatei (.json), je nach Handy über das Teilen-Menü oder als Download. Lege sie z. B. auf Google Drive ab. Die Daten liegen sonst nur in diesem Handy.</li>
   </ol>
@@ -369,7 +398,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.15';
+const VERSION='0.16';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -567,10 +596,11 @@ function openForm(id,pre){
   fromScan=!x&&!!pre;$('fScanRes').hidden=true;
   if(fromScan){
     if(pre.art&&ARTEN.includes(pre.art))form.art=pre.art;if(pre.teil)form.teil=pre.teil;
+    if(pre.ort&&ORTE.includes(pre.ort))form.ort=pre.ort;if(pre.anz>1)form.anz=Math.min(50,pre.anz);
     if(pre.g)$('kg').value=String(pre.g/1000).replace('.',',');if(pre.datum)setDate('dat',pre.datum);if(pre.preis)$('preis').value=String(pre.preis).replace('.',',');
     $('fScanRes').textContent=scanSummary(pre);$('fScanRes').hidden=false;
   }
-  $('saveNext').hidden=!!x;$('saveNext').textContent=fromScan?'Einlagern & nächsten scannen':'Einlagern & nächster Beutel';
+  $('saveNext').hidden=!!x;$('saveNext').textContent=fromScan?(pre.voice?'Einlagern & nächsten sprechen':'Einlagern & nächsten scannen'):'Einlagern & nächster Beutel';fromVoice=fromScan&&!!pre.voice;
   sync();$('dlg').showModal();
 }
 
@@ -593,7 +623,7 @@ function parseScan(raw){
   return out;
 }
 let scanT=0;
-let lastScan=null,fromScan=false;
+let lastScan=null,fromScan=false,fromVoice=false;
 function scanSummary(o){
   const hit=[],miss=[];
   if(o.art)hit.push(o.art);else miss.push('Wildart');
@@ -846,7 +876,7 @@ function saveForm(keep){
   }
   try{localStorage.setItem('wt-last',JSON.stringify({art:form.art,ort:form.ort}))}catch(err){}
   render();
-  if(keep&&!edit&&fromScan){$('dlg').close();openScan()}
+  if(keep&&!edit&&fromScan){$('dlg').close();if(fromVoice)openVoice();else openScan()}
   else if(keep&&!edit){form.anz=1;$('kg').value='';$('preis').value='';$('not').value='';setDate('dat',today());$('fScanRes').hidden=true;sync();$('dlg').scrollTop=0}
   else $('dlg').close();
 }
@@ -870,9 +900,9 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- Entnahme mit Rückfrage ---------- */
-let eId=null;
-function openEntnahme(id){
-  const x=items.get(id);if(!x)return;eId=id;
+let eId=null,eDat=null,eNote='';
+function openEntnahme(id,dat,note){
+  const x=items.get(id);if(!x)return;eId=id;eDat=dat||null;eNote=note||'';
   const w=wInfo(x),a=alter(x.datum),y=jj(x.datum);
   const rows=[['Wildart',x.art],['Teilstück',x.teil],['Gewicht',w.g?(w.s==='eingetragen'?'':'≈ ')+kg(w.g)+' kg ('+w.s+')':'–'],['Truhe',wo(x)||'–'],
     ['Eingefroren',datum(x.datum)+(a>=1?' · '+a+(a===1?' Monat':' Monate'):' · unter 1 Monat')]];
@@ -881,10 +911,12 @@ function openEntnahme(id){
   rows.push(['Farbpunkt','Jagdjahr '+jjName(y)+' · '+COLN[ci(y)]]);
   if(x.preis>0)rows.push(['Preis',eur(x.preis)]);
   if(x.notiz)rows.push(['Notiz',x.notiz]);
+  if(eDat&&eDat!==today())rows.push(['Entnahme am',datum(eDat)]);
+  if(eNote)rows.push(['Hinweis',eNote]);
   $('eDet').innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('dlgE').showModal();
 }
-$('eOk').addEventListener('click',()=>{const id=eId,x=items.get(id);$('dlgE').close();eId=null;if(!x)return;setRaus(id,today());toast(`${x.art} · ${x.teil} entnommen`,()=>setRaus(id,null))});
+$('eOk').addEventListener('click',()=>{const id=eId,x=items.get(id);$('dlgE').close();eId=null;const dt=eDat||today();eDat=null;if(!x)return;setRaus(id,dt);toast(`${x.art} · ${x.teil} entnommen`,()=>setRaus(id,null))});
 $('eNo').addEventListener('click',()=>{$('dlgE').close();eId=null});
 $('eX').addEventListener('click',()=>{$('dlgE').close();eId=null});
 
@@ -1038,6 +1070,97 @@ $('frmW').addEventListener('submit',e=>{
   wEnde(true);
 });
 $('dlgW').addEventListener('cancel',e=>{e.preventDefault();wEnde(false)});
+
+/* ---------- Spracheingabe: Einlagern und Entnehmen, mit Rückfrage ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const ZAHL={ein:1,eins:1,eine:1,einen:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12};
+const VMON={januar:1,jänner:1,februar:2,märz:3,maerz:3,april:4,mai:5,juni:6,juli:7,august:8,september:9,oktober:10,november:11,dezember:12};
+function vNorm(raw){
+  let t=' '+String(raw||'').toLowerCase().replace(/\s+/g,' ')+' ';
+  t=t.replace(/(\d)\s*komma\s*(\d)/g,'$1,$2');
+  for(const [w,n] of Object.entries(ZAHL))t=t.replace(new RegExp(' '+w+'(?= (beutel|stück|stueck|packungen|portionen|kilo|kg|gramm|komma))','g'),' '+n);
+  t=t.replace(/(\d)\s*komma\s*(\d)/g,'$1,$2');
+  t=t.replace(/(\d)\s*(kilogramm|kilo)\b/g,'$1 kg').replace(/(\d)\s*gramm\b/g,'$1 g').replace(/(\d)\s*euro\b/g,'$1 €');
+  return t;
+}
+function vParse(raw){
+  const t=vNorm(raw),o=parseScan(t);
+  o.mode=/entnehm|entnimm|entnommen|rausnehm|raus nehm|herausnehm|nehme .*raus|hole .*raus|aufbrauch/.test(t)?'raus':/einlager|einfrier|lagere|rein /.test(t)?'rein':'';
+  for(const tr of TRU){const n=tr.n.toLowerCase();const w=n.split(/[^a-z0-9äöüß]+/).filter(x=>x.length>=4);if(t.includes(n)||w.some(x=>t.includes(x))){o.ort=tr.id;break}}
+  if(!o.ort){if(/stand/.test(t)){const f=TRU.find(x=>/stand/i.test(x.n));if(f)o.ort=f.id}else if(/top ?lader|truhe oben|deckel/.test(t)){const f=TRU.find(x=>/top/i.test(x.n));if(f)o.ort=f.id}}
+  const d=new Date(),iso2=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+  if(/ heute /.test(t))o.datum=today();
+  else if(/ vorgestern /.test(t)){d.setDate(d.getDate()-2);o.datum=iso2(d)}
+  else if(/ gestern /.test(t)){d.setDate(d.getDate()-1);o.datum=iso2(d)}
+  if(!o.datum){const m=t.match(/(\d{1,2})\.?\s*(januar|jänner|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember)(?:\s+(\d{4}))?/);if(m){const dd=+m[1],mo=VMON[m[2]];let y=m[3]?+m[3]:new Date().getFullYear();const c=y+'-'+pad(mo)+'-'+pad(dd);if(!m[3]&&c>today())y--;if(dd>=1&&dd<=31)o.datum=y+'-'+pad(mo)+'-'+pad(dd)}}
+  if(!o.datum){const m=t.match(/ (\d{1,2})\.(\d{1,2})\.? /);if(m){const dd=+m[1],mo=+m[2];let y=new Date().getFullYear();if(y+'-'+pad(mo)+'-'+pad(dd)>today())y--;if(mo>=1&&mo<=12&&dd>=1&&dd<=31)o.datum=y+'-'+pad(mo)+'-'+pad(dd)}}
+  const a=t.match(/(\d{1,2}) (beutel|stück|stueck|packungen|portionen)/);if(a)o.anz=+a[1];
+  if(/ (alle|beide) keulen /.test(t)&&!o.anz)o.anz=2;
+  return o;
+}
+let V={},vRec=null,vOn=false,vAsk=null;
+const vSay=t=>{try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.05;u.onend=()=>{if($('dlgV').open&&vAsk)vStart()};speechSynthesis.speak(u)}catch(e){}};
+function vState(txt,on){$('vSt').textContent=txt;$('vMic').classList.toggle('on',!!on);vOn=!!on}
+function vStart(){
+  if(!SR){vState('Tastatur-Mikrofon nutzen');$('vTxt').focus();return}
+  try{if(vRec)vRec.abort()}catch(e){}
+  const r=new SR();vRec=r;r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  let fin='';
+  r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}$('vTxt').value=(fin+tmp).trim()};
+  r.onerror=e=>{vState(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt – ins Feld tippen und Tastatur-Mikrofon nutzen':e.error==='no-speech'?'Nichts gehört – nochmal tippen':'Nicht verstanden – nochmal tippen')};
+  r.onend=()=>{vMic(false);if(fin.trim())vHandle(fin.trim())};
+  try{r.start();vState('Ich höre zu …',true)}catch(e){vState('Mikrofon startet nicht – Tastatur-Mikrofon nutzen')}
+}
+function vMic(on){$('vMic').classList.toggle('on',on);vOn=on;if(!on&&$('vSt').textContent==='Ich höre zu …')$('vSt').textContent='Tippen und sprechen'}
+function vMerge(o){for(const k of ['mode','art','teil','g','datum','ort','anz','preis'])if(o[k])V[k]=o[k]}
+let vLast='';
+function vHandle(text){
+  if(text===vLast)return;vLast=text;
+  const o=vParse(text);
+  if(vAsk==='art'&&!o.art){const f=ARTEN.find(a=>text.toLowerCase().includes(a.toLowerCase().slice(0,3)));if(f)o.art=f}
+  vMerge(o);vNext();
+}
+function vQ(kind,frage,opts){
+  vAsk=kind;$('vQt').textContent=frage;
+  $('vQo').innerHTML=opts.map(([v,l])=>`<button type="button" class="chip" data-vq="${esc(v)}">${esc(l)}</button>`).join('');
+  $('vQ').hidden=false;$('vGo').hidden=true;$('vRes').hidden=true;vState('Antwort sagen oder antippen');vSay(frage);
+}
+const vCand=()=>[...items.values()].filter(x=>!x.raus&&(!V.art||x.art===V.art)&&(!V.teil||x.teil===V.teil||(V.teil==='Keule'&&KTEILE.includes(x.teil)))&&(!V.ort||x.ort===V.ort));
+function vNext(){
+  vAsk=null;$('vQ').hidden=true;
+  if(!V.mode)V.mode='rein';
+  if(V.mode==='raus'){
+    const c=vCand();
+    if(!c.length){$('vRes').textContent='Keinen passenden Beutel gefunden'+(V.art||V.teil?' ('+[V.art,V.teil,V.ort&&nm(V.ort)].filter(Boolean).join(' · ')+')':'')+'. Nochmal sprechen.';$('vRes').hidden=false;$('vGo').hidden=true;V={mode:'raus'};vState('Tippen und sprechen');return}
+    const uniq=k=>[...new Set(c.map(x=>x[k]))];
+    if(uniq('art').length>1){vQ('art','Welche Wildart?',uniq('art').map(a=>[a,a]));return}
+    if(uniq('teil').length>1){vQ('teil','Welches Teilstück?',uniq('teil').sort((a,b)=>TEILE.indexOf(a)-TEILE.indexOf(b)).map(a=>[a,a+' ('+c.filter(x=>x.teil===a).length+')']));return}
+    if(uniq('ort').length>1){vQ('ort','Aus welcher Truhe?',uniq('ort').map(o=>[o,nm(o)]));return}
+    c.sort((a,b)=>(a.datum||'')<(b.datum||'')?-1:(a.datum||'')>(b.datum||'')?1:0);
+    const x=c[0];$('dlgV').close();
+    openEntnahme(x.id,V.datum&&V.datum<=today()?V.datum:null,c.length>1?`${c.length} passende Beutel – das ist der älteste`:'');return;
+  }
+  if(!V.art&&ARTEN.length>1){vQ('art','Welche Wildart?',ARTEN.map(a=>[a,a]));return}
+  if(!V.art)V.art=ARTEN[0];
+  if(!V.teil){vQ('teil','Welches Teilstück?',TEILE.filter(t=>!KTEILE.includes(t)).map(t=>[t,t]));return}
+  if(!V.ort&&ORTE.length>1){vQ('ort','In welche Truhe?',ORTE.map(o=>[o,nm(o)]));return}
+  $('vRes').textContent='Erkannt: '+[V.art,V.teil,V.g?kg(V.g)+' kg':'',V.anz>1?V.anz+' Beutel':'',V.ort?nm(V.ort):'',V.datum?datum(V.datum):''].filter(Boolean).join(' · ');
+  $('vRes').hidden=false;$('vGo').hidden=false;$('vGo').textContent='Weiter zum Einlagern';vState('Fertig – bitte prüfen');
+}
+function openVoice(){V={};vAsk=null;vLast='';$('vTxt').value='';$('vRes').hidden=true;$('vQ').hidden=true;$('vGo').hidden=true;vState(SR?'Tippen und sprechen':'Ins Feld tippen, Tastatur-Mikrofon nutzen');$('dlgV').showModal()}
+function vClose(){try{if(vRec)vRec.abort()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}vAsk=null;$('dlgV').close()}
+$('voiceBtn').addEventListener('click',openVoice);
+$('vX').addEventListener('click',vClose);
+$('dlgV').addEventListener('cancel',e=>{e.preventDefault();vClose()});
+$('vMic').addEventListener('click',()=>{if(vOn){try{vRec&&vRec.stop()}catch(e){}return}vStart()});
+$('vQo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{window.speechSynthesis&&speechSynthesis.cancel();vRec&&vRec.abort()}catch(x){}V[vAsk]=b.dataset.vq;vNext()});
+let vT=0;$('vTxt').addEventListener('change',()=>{const v=$('vTxt').value.trim();if(v)vHandle(v)});
+$('frmV').addEventListener('submit',e=>{
+  e.preventDefault();
+  if($('vGo').hidden){const v=$('vTxt').value.trim();if(v)vHandle(v);return}
+  const pre={voice:1,art:V.art,teil:V.teil,g:V.g,datum:V.datum||today(),ort:V.ort,anz:V.anz,preis:V.preis};
+  vClose();openForm(null,pre);
+});
 
 render();
 
