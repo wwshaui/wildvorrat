@@ -398,7 +398,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.16';
+const VERSION='0.17';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -1099,17 +1099,28 @@ function vParse(raw){
   return o;
 }
 let V={},vRec=null,vOn=false,vAsk=null;
-const vSay=t=>{try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.05;u.onend=()=>{if($('dlgV').open&&vAsk)vStart()};speechSynthesis.speak(u)}catch(e){}};
+const vSay=t=>{try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.05;u.onend=()=>{if($('dlgV').open&&vAsk)setTimeout(()=>{if($('dlgV').open&&vAsk&&!vBusy)vStart()},500)};speechSynthesis.speak(u)}catch(e){}};
 function vState(txt,on){$('vSt').textContent=txt;$('vMic').classList.toggle('on',!!on);vOn=!!on}
+/* Mikrofon: jede Aufnahme neu starten, erst wenn die vorige ganz beendet ist (iPhone braucht das) */
+let vBusy=false,vWait=0;
 function vStart(){
   if(!SR){vState('Tastatur-Mikrofon nutzen');$('vTxt').focus();return}
-  try{if(vRec)vRec.abort()}catch(e){}
+  try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  if(vBusy&&vRec){const old=vRec;vWait++;const w=vWait;try{old.abort()}catch(e){}vState('Einen Moment …');setTimeout(()=>{if(w===vWait&&$('dlgV').open){vBusy=false;vStart()}},450);return}
+  vLast='';
   const r=new SR();vRec=r;r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
-  let fin='';
-  r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}$('vTxt').value=(fin+tmp).trim()};
-  r.onerror=e=>{vState(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt – ins Feld tippen und Tastatur-Mikrofon nutzen':e.error==='no-speech'?'Nichts gehört – nochmal tippen':'Nicht verstanden – nochmal tippen')};
-  r.onend=()=>{vMic(false);if(fin.trim())vHandle(fin.trim())};
-  try{r.start();vState('Ich höre zu …',true)}catch(e){vState('Mikrofon startet nicht – Tastatur-Mikrofon nutzen')}
+  let fin='',tmp='',hoer=false,fehler=false;
+  r.onaudiostart=()=>{if(vRec===r)hoer=true};
+  r.onresult=e=>{if(vRec!==r)return;tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}$('vTxt').value=(fin+tmp).trim()};
+  r.onerror=e=>{if(vRec!==r)return;fehler=true;vState(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt – ins Feld tippen und Tastatur-Mikrofon nutzen':e.error==='no-speech'?'Nichts gehört – Mikrofon nochmal antippen':e.error==='aborted'?'Mikrofon antippen und sprechen':'Nicht verstanden – Mikrofon nochmal antippen')};
+  r.onend=()=>{
+    if(vRec!==r){return}
+    vBusy=false;vMic(false);
+    const t=(fin||tmp).trim();
+    if(t){vHandle(t);return}
+    if(!fehler)vState(hoer?'Nichts verstanden – Mikrofon nochmal antippen':'Keine Aufnahme – Mikrofon nochmal antippen');
+  };
+  try{r.start();vBusy=true;vState('Ich höre zu …',true)}catch(e){vBusy=false;vState('Mikrofon startet nicht – nochmal antippen oder Tastatur-Mikrofon nutzen')}
 }
 function vMic(on){$('vMic').classList.toggle('on',on);vOn=on;if(!on&&$('vSt').textContent==='Ich höre zu …')$('vSt').textContent='Tippen und sprechen'}
 function vMerge(o){for(const k of ['mode','art','teil','g','datum','ort','anz','preis'])if(o[k])V[k]=o[k]}
@@ -1123,7 +1134,7 @@ function vHandle(text){
 function vQ(kind,frage,opts){
   vAsk=kind;$('vQt').textContent=frage;
   $('vQo').innerHTML=opts.map(([v,l])=>`<button type="button" class="chip" data-vq="${esc(v)}">${esc(l)}</button>`).join('');
-  $('vQ').hidden=false;$('vGo').hidden=true;$('vRes').hidden=true;vState('Antwort sagen oder antippen');vSay(frage);
+  $('vQ').hidden=false;$('vGo').hidden=true;$('vRes').hidden=true;vState('Antwort antippen oder Mikrofon antippen und sagen');vSay(frage);
 }
 const vCand=()=>[...items.values()].filter(x=>!x.raus&&(!V.art||x.art===V.art)&&(!V.teil||x.teil===V.teil||(V.teil==='Keule'&&KTEILE.includes(x.teil)))&&(!V.ort||x.ort===V.ort));
 function vNext(){
@@ -1148,7 +1159,7 @@ function vNext(){
   $('vRes').hidden=false;$('vGo').hidden=false;$('vGo').textContent='Weiter zum Einlagern';vState('Fertig – bitte prüfen');
 }
 function openVoice(){V={};vAsk=null;vLast='';$('vTxt').value='';$('vRes').hidden=true;$('vQ').hidden=true;$('vGo').hidden=true;vState(SR?'Tippen und sprechen':'Ins Feld tippen, Tastatur-Mikrofon nutzen');$('dlgV').showModal()}
-function vClose(){try{if(vRec)vRec.abort()}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}vAsk=null;$('dlgV').close()}
+function vClose(){vWait++;try{if(vRec){const r=vRec;vRec=null;r.abort()}}catch(e){}vBusy=false;vMic(false);try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}vAsk=null;$('dlgV').close()}
 $('voiceBtn').addEventListener('click',openVoice);
 $('vX').addEventListener('click',vClose);
 $('dlgV').addEventListener('cancel',e=>{e.preventDefault();vClose()});
