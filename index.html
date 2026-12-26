@@ -179,6 +179,8 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
 .vmic svg{width:58px;height:58px}
 .vmic.on{background:#d92d20;border-color:#d92d20;color:#fff;animation:vp 1.2s ease-out infinite}
 @keyframes vp{0%{box-shadow:0 0 0 0 rgba(217,45,32,.55)}100%{box-shadow:0 0 0 26px rgba(217,45,32,0)}}
+.vml{margin:2px 0 0;font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;color:var(--acc)}
+.vmic.on+.vml{color:#d92d20}
 .vst{font-size:20px;font-weight:700;margin:6px 0 0;min-height:28px}
 .vex{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--card);text-align:start;font-size:15px}
 .vex b{display:block;font-size:13px;color:var(--mut);font-weight:600}
@@ -189,7 +191,8 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
 <dialog id="dlgV"><form id="frmV" class="vz">
   <div class="fh"><h2>Sprechen</h2><button type="button" class="x" id="vX" aria-label="Schließen">×</button></div>
   <button type="button" class="vmic" id="vMic" aria-label="Mikrofon an oder aus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z" fill="currentColor"/></svg></button>
-  <p class="vst" id="vSt">Tippen und sprechen</p>
+  <p class="vml" id="vMicL">START</p>
+  <p class="vst" id="vSt">Mikrofon antippen und sprechen</p>
   <div class="vex" id="vEx"><b>Einlagern, z. B.</b>„Rehwild Keule 1,4 Kilo Standtruhe“<b style="margin-top:8px">Entnehmen, z. B.</b>„Entnehme Rehwild Keule“</div>
   <textarea class="in ta" id="vTxt" rows="2" placeholder="Erkannter Text – hier auch tippen oder mit dem Tastatur-Mikrofon diktieren" autocomplete="off" style="margin-top:12px"></textarea>
   <div class="vq" id="vQ" hidden><p id="vQt"></p><div class="opts" id="vQo"></div></div>
@@ -398,7 +401,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.17';
+const VERSION='0.18';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -1099,30 +1102,34 @@ function vParse(raw){
   return o;
 }
 let V={},vRec=null,vOn=false,vAsk=null;
-const vSay=t=>{try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.05;u.onend=()=>{if($('dlgV').open&&vAsk)setTimeout(()=>{if($('dlgV').open&&vAsk&&!vBusy)vStart()},500)};speechSynthesis.speak(u)}catch(e){}};
-function vState(txt,on){$('vSt').textContent=txt;$('vMic').classList.toggle('on',!!on);vOn=!!on}
-/* Mikrofon: jede Aufnahme neu starten, erst wenn die vorige ganz beendet ist (iPhone braucht das) */
-let vBusy=false,vWait=0;
+/* Kein Vorlesen: Tonausgabe sperrt am iPhone danach das Mikrofon */
+const vSay=t=>{};
+function vState(txt,on){$('vSt').textContent=txt;vMic(!!on)}
+/* Mikrofon: 1x tippen = Start, nochmal tippen = Stopp. Start immer direkt im Antippen (iPhone verlangt das). */
+let vBusy=false,vWd=0,vTo=0,vAs=0,vKb=false;
+function vReset(){clearTimeout(vWd);clearTimeout(vTo);clearTimeout(vAs);const r=vRec;vRec=null;vBusy=false;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort()}catch(e){}}vMic(false)}
+function vStop(){if(!vRec){vReset();return}try{vRec.stop()}catch(e){}vState('Wird ausgewertet …');clearTimeout(vWd);const r=vRec;vWd=setTimeout(()=>{if(vRec===r){const t=$('vTxt').value.trim();vReset();if(t)vHandle(t);else vState('Mikrofon antippen und sprechen')}},1800)}
 function vStart(){
-  if(!SR){vState('Tastatur-Mikrofon nutzen');$('vTxt').focus();return}
+  if(!SR||vKb){vTast();return}
   try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
-  if(vBusy&&vRec){const old=vRec;vWait++;const w=vWait;try{old.abort()}catch(e){}vState('Einen Moment …');setTimeout(()=>{if(w===vWait&&$('dlgV').open){vBusy=false;vStart()}},450);return}
-  vLast='';
+  if(vRec)vReset();
+  vLast='';$('vTxt').value='';
   const r=new SR();vRec=r;r.lang='de-DE';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   let fin='',tmp='',hoer=false,fehler=false;
-  r.onaudiostart=()=>{if(vRec===r)hoer=true};
+  r.onaudiostart=()=>{hoer=true;clearTimeout(vAs)};
   r.onresult=e=>{if(vRec!==r)return;tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}$('vTxt').value=(fin+tmp).trim()};
   r.onerror=e=>{if(vRec!==r)return;fehler=true;vState(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt – ins Feld tippen und Tastatur-Mikrofon nutzen':e.error==='no-speech'?'Nichts gehört – Mikrofon nochmal antippen':e.error==='aborted'?'Mikrofon antippen und sprechen':'Nicht verstanden – Mikrofon nochmal antippen')};
   r.onend=()=>{
-    if(vRec!==r){return}
-    vBusy=false;vMic(false);
-    const t=(fin||tmp).trim();
+    if(vRec!==r)return;
+    const t=(fin||tmp).trim();vReset();
     if(t){vHandle(t);return}
     if(!fehler)vState(hoer?'Nichts verstanden – Mikrofon nochmal antippen':'Keine Aufnahme – Mikrofon nochmal antippen');
   };
-  try{r.start();vBusy=true;vState('Ich höre zu …',true)}catch(e){vBusy=false;vState('Mikrofon startet nicht – nochmal antippen oder Tastatur-Mikrofon nutzen')}
+  try{r.start();vBusy=true;vState('Aufnahme läuft – zum Beenden antippen',true);vTo=setTimeout(()=>{if(vRec===r)vStop()},15000);vAs=setTimeout(()=>{if(vRec===r&&!hoer){vReset();vKb=true;vTast(true)}},2500)}
+  catch(e){vReset();vState('Mikrofon startet nicht – nochmal antippen oder Tastatur-Mikrofon nutzen')}
 }
-function vMic(on){$('vMic').classList.toggle('on',on);vOn=on;if(!on&&$('vSt').textContent==='Ich höre zu …')$('vSt').textContent='Tippen und sprechen'}
+function vTast(klemmt){vMic(false);$('vTxt').value='';$('vTxt').focus();vState(klemmt?'Das Mikrofon der App startet nicht. Bitte das Mikrofon auf der Tastatur antippen und sprechen, dann „Weiter“.':'Mikrofon auf der Tastatur antippen und sprechen, dann „Weiter“.');$('vGo').hidden=false;$('vGo').textContent='Weiter';$('vGo').dataset.m='txt'}
+function vMic(on){$('vMic').classList.toggle('on',on);vOn=on;$('vMicL').textContent=on?'STOPP':'START'}
 function vMerge(o){for(const k of ['mode','art','teil','g','datum','ort','anz','preis'])if(o[k])V[k]=o[k]}
 let vLast='';
 function vHandle(text){
@@ -1134,7 +1141,7 @@ function vHandle(text){
 function vQ(kind,frage,opts){
   vAsk=kind;$('vQt').textContent=frage;
   $('vQo').innerHTML=opts.map(([v,l])=>`<button type="button" class="chip" data-vq="${esc(v)}">${esc(l)}</button>`).join('');
-  $('vQ').hidden=false;$('vGo').hidden=true;$('vRes').hidden=true;vState('Antwort antippen oder Mikrofon antippen und sagen');vSay(frage);
+  $('vQ').hidden=false;$('vGo').hidden=true;$('vRes').hidden=true;vState('Antwort antippen – oder Mikrofon antippen und sagen');vSay(frage);
 }
 const vCand=()=>[...items.values()].filter(x=>!x.raus&&(!V.art||x.art===V.art)&&(!V.teil||x.teil===V.teil||(V.teil==='Keule'&&KTEILE.includes(x.teil)))&&(!V.ort||x.ort===V.ort));
 function vNext(){
@@ -1156,19 +1163,19 @@ function vNext(){
   if(!V.teil){vQ('teil','Welches Teilstück?',TEILE.filter(t=>!KTEILE.includes(t)).map(t=>[t,t]));return}
   if(!V.ort&&ORTE.length>1){vQ('ort','In welche Truhe?',ORTE.map(o=>[o,nm(o)]));return}
   $('vRes').textContent='Erkannt: '+[V.art,V.teil,V.g?kg(V.g)+' kg':'',V.anz>1?V.anz+' Beutel':'',V.ort?nm(V.ort):'',V.datum?datum(V.datum):''].filter(Boolean).join(' · ');
-  $('vRes').hidden=false;$('vGo').hidden=false;$('vGo').textContent='Weiter zum Einlagern';vState('Fertig – bitte prüfen');
+  $('vRes').hidden=false;$('vGo').hidden=false;$('vGo').textContent='Weiter zum Einlagern';$('vGo').dataset.m='';vState('Fertig – bitte prüfen');
 }
-function openVoice(){V={};vAsk=null;vLast='';$('vTxt').value='';$('vRes').hidden=true;$('vQ').hidden=true;$('vGo').hidden=true;vState(SR?'Tippen und sprechen':'Ins Feld tippen, Tastatur-Mikrofon nutzen');$('dlgV').showModal()}
-function vClose(){vWait++;try{if(vRec){const r=vRec;vRec=null;r.abort()}}catch(e){}vBusy=false;vMic(false);try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}vAsk=null;$('dlgV').close()}
+function openVoice(){V={};vAsk=null;vLast='';$('vTxt').value='';$('vRes').hidden=true;$('vQ').hidden=true;$('vGo').hidden=true;vState(SR?'Mikrofon antippen und sprechen':'Ins Feld tippen, Tastatur-Mikrofon nutzen');$('dlgV').showModal()}
+function vClose(){vReset();try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}vAsk=null;$('dlgV').close()}
 $('voiceBtn').addEventListener('click',openVoice);
 $('vX').addEventListener('click',vClose);
 $('dlgV').addEventListener('cancel',e=>{e.preventDefault();vClose()});
-$('vMic').addEventListener('click',()=>{if(vOn){try{vRec&&vRec.stop()}catch(e){}return}vStart()});
-$('vQo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{window.speechSynthesis&&speechSynthesis.cancel();vRec&&vRec.abort()}catch(x){}V[vAsk]=b.dataset.vq;vNext()});
+$('vMic').addEventListener('click',()=>{if(vBusy)vStop();else vStart()});
+$('vQo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(x){}vReset();V[vAsk]=b.dataset.vq;vNext()});
 let vT=0;$('vTxt').addEventListener('change',()=>{const v=$('vTxt').value.trim();if(v)vHandle(v)});
 $('frmV').addEventListener('submit',e=>{
   e.preventDefault();
-  if($('vGo').hidden){const v=$('vTxt').value.trim();if(v)vHandle(v);return}
+  if($('vGo').hidden||$('vGo').dataset.m==='txt'){const v=$('vTxt').value.trim();if(v){vLast='';vHandle(v)}return}
   const pre={voice:1,art:V.art,teil:V.teil,g:V.g,datum:V.datum||today(),ort:V.ort,anz:V.anz,preis:V.preis};
   vClose();openForm(null,pre);
 });
