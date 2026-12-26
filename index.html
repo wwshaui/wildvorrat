@@ -361,10 +361,14 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 </style>
 <dialog id="dlgE"><div class="ib">
   <div class="fh"><h2>Entnehmen?</h2><button type="button" class="x" id="eX" aria-label="Schließen">×</button></div>
-  <p class="hint" style="margin-top:2px">Bitte prüfen, ob das der richtige Beutel ist.</p>
+  <p class="hint" style="margin-top:2px">Beutel in der Truhe suchen und prüfen, ob er es ist.</p>
   <dl class="det" id="eDet"></dl>
-  <button class="save" id="eOk" type="button">Entnehmen bestätigen</button>
-  <button class="ghost" id="eNo" type="button">Abbrechen</button>
+  <div id="eMain"><button class="save" id="eOk" type="button">Gefunden – entnehmen</button>
+  <button class="ghost" id="eNf" type="button">Nicht in der Truhe gefunden</button>
+  <button class="ghost" id="eNo" type="button">Abbrechen</button></div>
+  <div id="eAlt" hidden><p class="ivst" style="font-size:18px">Nicht gefunden – was nun?</p><div id="eAltL"></div>
+  <button class="ghost" id="eFehlt" type="button">Beutel fehlt – ausbuchen</button>
+  <button class="ghost" id="eZur" type="button">Zurück</button></div>
 </div></dialog>
 
 <dialog id="dlgI"><div class="ib">
@@ -430,7 +434,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.19';
+const VERSION='0.20';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -579,7 +583,7 @@ function render(){
 
   const outs=all.filter(x=>x.raus).sort((a,b)=>a.raus<b.raus?1:a.raus>b.raus?-1:0);
   $('histSum').textContent=`Entnommen (${outs.length})`;
-  $('histList').innerHTML=outs.length?outs.slice(0,60).map(x=>`<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}"></i><div class="main"><span class="t">${esc(x.art)} · ${esc(x.teil)}${x.g?' · '+kg(x.g)+' kg':''}</span><span class="m">entnommen am ${datum(x.raus)}${x.datum?' · eingefroren '+datum(x.datum):''}${x.ort?' · '+esc(nm(x.ort)):''}</span></div><button class="out" data-back="${esc(x.id)}">Zurück</button></div>`).join(''):'<p class="m">Noch nichts entnommen.</p>';
+  $('histList').innerHTML=outs.length?outs.slice(0,60).map(x=>`<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}"></i><div class="main"><span class="t">${esc(x.art)} · ${esc(x.teil)}${x.g?' · '+kg(x.g)+' kg':''}</span><span class="m">${x.fehlt?'fehlte bei Entnahme, ausgebucht':'entnommen'} am ${datum(x.raus)}${x.datum?' · eingefroren '+datum(x.datum):''}${x.ort?' · '+esc(nm(x.ort)):''}</span></div><button class="out" data-back="${esc(x.id)}">Zurück</button></div>`).join(''):'<p class="m">Noch nichts entnommen.</p>';
 }
 
 function fail(e){msg('Speichern hat nicht geklappt. Bitte gleich nochmal versuchen.')}
@@ -927,14 +931,14 @@ document.addEventListener('click',e=>{
   else if(d.tf!==undefined){fTeil=d.tf;render()}
   else if(d.a!==undefined){fArt=d.a;render()}
   else if(d.o){openEntnahme(d.o)}
-  else if(d.back){setRaus(d.back,null);toast('Zurück in der Truhe')}
+  else if(d.back){const y=items.get(d.back);if(y&&y.fehlt){items.set(d.back,{...y,fehlt:false});write(d.back,()=>live()?col.doc(d.back).update({fehlt:false}):null)}setRaus(d.back,null);toast('Zurück in der Truhe')}
   else if(d.e){openForm(d.e)}
 });
 
 /* ---------- Entnahme mit Rückfrage ---------- */
 let eId=null,eDat=null,eNote='';
 function openEntnahme(id,dat,note){
-  const x=items.get(id);if(!x)return;eId=id;eDat=dat||null;eNote=note||'';
+  const x=items.get(id);if(!x||x.raus)return;$('eMain').hidden=false;$('eAlt').hidden=true;eId=id;eDat=dat||null;eNote=note||'';
   const w=wInfo(x),a=alter(x.datum),y=jj(x.datum);
   const rows=[['Wildart',x.art],['Teilstück',x.teil],['Gewicht',w.g?(w.s==='eingetragen'?'':'≈ ')+kg(w.g)+' kg ('+w.s+')':'–'],['Truhe',wo(x)||'–'],
     ['Eingefroren',datum(x.datum)+(a>=1?' · '+a+(a===1?' Monat':' Monate'):' · unter 1 Monat')]];
@@ -946,10 +950,22 @@ function openEntnahme(id,dat,note){
   if(eDat&&eDat!==today())rows.push(['Entnahme am',datum(eDat)]);
   if(eNote)rows.push(['Hinweis',eNote]);
   $('eDet').innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
-  $('dlgE').showModal();
+  if(!$('dlgE').open)$('dlgE').showModal();
 }
-$('eOk').addEventListener('click',()=>{const id=eId,x=items.get(id);$('dlgE').close();eId=null;const dt=eDat||today();eDat=null;if(!x)return;setRaus(id,dt);toast(`${x.art} · ${x.teil} entnommen`,()=>setRaus(id,null))});
+$('eOk').addEventListener('click',()=>{const id=eId,x=items.get(id);$('dlgE').close();eId=null;const dt=eDat||today();eDat=null;if(!x||x.raus){toast('Dieser Beutel ist schon entnommen');return}setRaus(id,dt);toast(`${x.art} · ${x.teil} entnommen`,()=>setRaus(id,null))});
 $('eNo').addEventListener('click',()=>{$('dlgE').close();eId=null});
+/* Nicht gefunden: gleiche Beutel in anderen Truhen anbieten oder als fehlend ausbuchen */
+$('eNf').addEventListener('click',()=>{
+  const x=items.get(eId);if(!x)return;
+  const alt=[...items.values()].filter(y=>!y.raus&&y.id!==x.id&&y.art===x.art&&y.teil===x.teil).sort((a,b)=>(a.datum||'')<(b.datum||'')?-1:1).slice(0,5);
+  $('eAltL').innerHTML=alt.length?'<p class="hint" style="margin-top:0">Gleicher Beutel woanders laut App:</p>'+alt.map(y=>`<button type="button" class="ghost" data-ealt="${esc(y.id)}">${esc(nm(y.ort))} · eingefroren ${datum(y.datum)}${wInfo(y).g?' · '+kg(wInfo(y).g)+' kg':''}</button>`).join(''):'<p class="hint" style="margin-top:0">Laut App gibt es keinen weiteren solchen Beutel.</p>';
+  $('eMain').hidden=true;$('eAlt').hidden=false;
+});
+$('eAltL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=eDat;openEntnahme(b.dataset.ealt,d,'Anderer Beutel – bitte suchen und prüfen')});
+$('eZur').addEventListener('click',()=>{$('eMain').hidden=false;$('eAlt').hidden=true});
+$('eFehlt').addEventListener('click',()=>{const id=eId,x=items.get(id);$('dlgE').close();eId=null;eDat=null;if(!x||x.raus)return;
+  const t=today();items.set(id,{...x,raus:t,fehlt:true});render();write(id,()=>live()?col.doc(id).update({raus:t,fehlt:true}):null);
+  toast(`${x.art} · ${x.teil} als fehlend ausgebucht`,()=>{const y=items.get(id);items.set(id,{...y,raus:null,fehlt:false});render();write(id,()=>live()?col.doc(id).update({raus:null,fehlt:false}):null)})});
 $('eX').addEventListener('click',()=>{$('dlgE').close();eId=null});
 
 /* ---------- Sicherung per Datei (Teilen-Menü oder Download) ---------- */
