@@ -63,7 +63,7 @@ h1{font-size:44px}
   </div>
   <div class="split" id="split"></div>
   <button class="duebtn" id="due" type="button" aria-pressed="false" hidden></button>
-  <div class="hb"><button class="tedit" id="tEdit" type="button">Einstellungen</button><button class="tedit" id="bak" type="button">Sichern</button><button class="tedit" id="info" type="button">Info</button></div>
+  <div class="hb"><button class="tedit" id="tEdit" type="button">Einstellungen</button><button class="tedit" id="bak" type="button">Sichern</button><button class="tedit" id="info" type="button">Info</button><button class="tedit" id="invBtn" type="button">Inventur</button></div>
   <p class="bst" id="bst"></p>
   <div class="lege" id="lege"></div>
 </div></header>
@@ -198,6 +198,34 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
   <div class="vq" id="vQ" hidden><p id="vQt"></p><div class="opts" id="vQo"></div></div>
   <p class="scanres vres" id="vRes" hidden></p>
   <button class="save" id="vGo" type="submit" hidden>Weiter</button>
+</form></dialog>
+
+<style>
+.ivl{margin:12px 0 0;border-top:1px solid var(--line)}
+.ivr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ivr .main{flex:1;min-width:0}.ivr .t{font-weight:600}.ivr .m{display:block;font-size:13px;color:var(--mut)}
+.ivr button{flex:none;min-width:104px;height:44px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:700}
+.ivr button[aria-pressed=true]{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.ivst{font-size:20px;font-weight:700;margin:10px 0 0}
+.ivneu{margin:12px 0 0;padding:10px 12px;border-radius:12px;border:2px solid var(--acc)}
+.ivneu p{margin:0 0 6px;font-weight:700}
+</style>
+<dialog id="dlgI2"><form id="frmI2">
+  <div class="fh"><h2 id="ivT">Inventur</h2><button type="button" class="x" id="ivX" aria-label="Schließen">×</button></div>
+  <div id="iv1">
+    <p class="hint" style="margin-top:0">Welche Truhe willst du prüfen? Du liest alle Beutel vor oder hakst sie ab. Die App zeigt dir, was fehlt.</p>
+    <div class="opts" id="ivOrt"></div>
+  </div>
+  <div id="iv2" hidden>
+    <p class="ivst" id="ivSt"></p>
+    <p class="hint">Mikrofon auf der Tastatur antippen und Beutel vorlesen, z. B. „Rehwild Keule, Rehwild Rücken, 2 Schwarzwild Gulasch“. Dann „Übernehmen“. Oder unten einzeln abhaken.</p>
+    <textarea class="in ta" id="ivTxt" rows="2" placeholder="Hier vorlesen oder tippen" autocomplete="off"></textarea>
+    <button type="button" class="ghost" id="ivGo">Übernehmen</button>
+    <div class="ivneu" id="ivNeu" hidden><p>Vorgelesen, aber nicht in der App:</p><div id="ivNeuL"></div></div>
+    <div class="ivl" id="ivL"></div>
+    <div id="ivEnd" hidden><p class="ivst" id="ivEndT"></p><button type="button" class="save" id="ivRaus">Fehlende als entnommen buchen</button><button type="button" class="ghost" id="ivLass">Nichts ändern</button></div>
+    <button type="button" class="save" id="ivFertig">Inventur abschließen</button>
+  </div>
 </form></dialog>
 
 <dialog id="dlgScan"><form id="frmScan">
@@ -353,6 +381,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
     <li><b>Entnehmen:</b> antippen, Angaben prüfen und bestätigen. Vertippt? „Rückgängig“. Mit dem Filter „Teilstück“ findest du den Beutel schneller. Unten unter „Entnommen“ steht alles, was schon raus ist.</li>
     <li>Ältestes steht oben. Der Farbpunkt zeigt das Jagdjahr – gleichen Punkt auf den Beutel kleben.</li>
     <li><b>Sprechen:</b> Mikrofon antippen und z. B. „Rehwild Keule 1,4 Kilo Standtruhe“ oder „Entnehme Rehwild Keule“ sagen. Fehlt etwas, fragt die App nach. Vor dem Speichern prüfst du alles.</li>
+    <li><b>Inventur:</b> Truhe wählen, Beutel vorlesen oder einzeln abhaken. Am Ende zeigt die App, was fehlt.</li>
     <li><b>Zuerst verbrauchen:</b> Ab der empfohlenen Haltbarkeit (Schwarzwild 6, anderes Wild 12 Monate bei −18 °C) markiert die App den Beutel. Der Knopf oben zeigt nur diese Beutel. Nur ein Hinweis, kein Muss.</li>
     <li><b>Sichern</b> erzeugt eine Sicherungsdatei (.json), je nach Handy über das Teilen-Menü oder als Download. Lege sie z. B. auf Google Drive ab. Die Daten liegen sonst nur in diesem Handy.</li>
   </ol>
@@ -401,7 +430,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.18';
+const VERSION='0.19';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -1106,7 +1135,9 @@ let V={},vRec=null,vOn=false,vAsk=null;
 const vSay=t=>{};
 function vState(txt,on){$('vSt').textContent=txt;vMic(!!on)}
 /* Mikrofon: 1x tippen = Start, nochmal tippen = Stopp. Start immer direkt im Antippen (iPhone verlangt das). */
-let vBusy=false,vWd=0,vTo=0,vAs=0,vKb=false;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* iPhone: Mikrofon der Web-App nimmt ab der 2. Aufnahme oft nichts auf (iOS-Fehler) → Tastatur-Spracheingabe */
+let vBusy=false,vWd=0,vTo=0,vAs=0,vKb=IOS;
 function vReset(){clearTimeout(vWd);clearTimeout(vTo);clearTimeout(vAs);const r=vRec;vRec=null;vBusy=false;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort()}catch(e){}}vMic(false)}
 function vStop(){if(!vRec){vReset();return}try{vRec.stop()}catch(e){}vState('Wird ausgewertet …');clearTimeout(vWd);const r=vRec;vWd=setTimeout(()=>{if(vRec===r){const t=$('vTxt').value.trim();vReset();if(t)vHandle(t);else vState('Mikrofon antippen und sprechen')}},1800)}
 function vStart(){
@@ -1123,12 +1154,12 @@ function vStart(){
     if(vRec!==r)return;
     const t=(fin||tmp).trim();vReset();
     if(t){vHandle(t);return}
-    if(!fehler)vState(hoer?'Nichts verstanden – Mikrofon nochmal antippen':'Keine Aufnahme – Mikrofon nochmal antippen');
+    if(!fehler){if(hoer){vKb=true;vTast(true);return}vState('Keine Aufnahme – Mikrofon nochmal antippen')}
   };
   try{r.start();vBusy=true;vState('Aufnahme läuft – zum Beenden antippen',true);vTo=setTimeout(()=>{if(vRec===r)vStop()},15000);vAs=setTimeout(()=>{if(vRec===r&&!hoer){vReset();vKb=true;vTast(true)}},2500)}
   catch(e){vReset();vState('Mikrofon startet nicht – nochmal antippen oder Tastatur-Mikrofon nutzen')}
 }
-function vTast(klemmt){vMic(false);$('vTxt').value='';$('vTxt').focus();vState(klemmt?'Das Mikrofon der App startet nicht. Bitte das Mikrofon auf der Tastatur antippen und sprechen, dann „Weiter“.':'Mikrofon auf der Tastatur antippen und sprechen, dann „Weiter“.');$('vGo').hidden=false;$('vGo').textContent='Weiter';$('vGo').dataset.m='txt'}
+function vTast(klemmt){$('vTxt').value='';$('vTxt').focus();vState(klemmt?'Das Mikrofon der App hat nichts übernommen. Bitte das Mikrofon auf der Tastatur antippen, sprechen, dann „Weiter“.':'Unten auf der Tastatur das Mikrofon antippen, sprechen, dann „Weiter“.');$('vGo').hidden=false;$('vGo').textContent='Weiter';$('vGo').dataset.m='txt';$('vMicL').textContent='TASTATUR'}
 function vMic(on){$('vMic').classList.toggle('on',on);vOn=on;$('vMicL').textContent=on?'STOPP':'START'}
 function vMerge(o){for(const k of ['mode','art','teil','g','datum','ort','anz','preis'])if(o[k])V[k]=o[k]}
 let vLast='';
@@ -1141,7 +1172,8 @@ function vHandle(text){
 function vQ(kind,frage,opts){
   vAsk=kind;$('vQt').textContent=frage;
   $('vQo').innerHTML=opts.map(([v,l])=>`<button type="button" class="chip" data-vq="${esc(v)}">${esc(l)}</button>`).join('');
-  $('vQ').hidden=false;$('vGo').hidden=true;$('vRes').hidden=true;vState('Antwort antippen – oder Mikrofon antippen und sagen');vSay(frage);
+  $('vQ').hidden=false;$('vGo').hidden=true;$('vRes').hidden=true;
+  if(vKb||!SR){$('vTxt').value='';$('vGo').hidden=false;$('vGo').textContent='Weiter';$('vGo').dataset.m='txt'}vState('Antwort antippen – oder Mikrofon antippen und sagen');vSay(frage);
 }
 const vCand=()=>[...items.values()].filter(x=>!x.raus&&(!V.art||x.art===V.art)&&(!V.teil||x.teil===V.teil||(V.teil==='Keule'&&KTEILE.includes(x.teil)))&&(!V.ort||x.ort===V.ort));
 function vNext(){
@@ -1165,12 +1197,12 @@ function vNext(){
   $('vRes').textContent='Erkannt: '+[V.art,V.teil,V.g?kg(V.g)+' kg':'',V.anz>1?V.anz+' Beutel':'',V.ort?nm(V.ort):'',V.datum?datum(V.datum):''].filter(Boolean).join(' · ');
   $('vRes').hidden=false;$('vGo').hidden=false;$('vGo').textContent='Weiter zum Einlagern';$('vGo').dataset.m='';vState('Fertig – bitte prüfen');
 }
-function openVoice(){V={};vAsk=null;vLast='';$('vTxt').value='';$('vRes').hidden=true;$('vQ').hidden=true;$('vGo').hidden=true;vState(SR?'Mikrofon antippen und sprechen':'Ins Feld tippen, Tastatur-Mikrofon nutzen');$('dlgV').showModal()}
+function openVoice(){V={};vAsk=null;vLast='';$('vTxt').value='';$('vRes').hidden=true;$('vQ').hidden=true;$('vGo').hidden=true;vState('Mikrofon antippen und sprechen');$('dlgV').showModal();if(vKb||!SR)vTast(false)}
 function vClose(){vReset();try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}vAsk=null;$('dlgV').close()}
 $('voiceBtn').addEventListener('click',openVoice);
 $('vX').addEventListener('click',vClose);
 $('dlgV').addEventListener('cancel',e=>{e.preventDefault();vClose()});
-$('vMic').addEventListener('click',()=>{if(vBusy)vStop();else vStart()});
+$('vMic').addEventListener('click',()=>{if(vBusy)vStop();else if(vKb||!SR)$('vTxt').focus();else vStart()});
 $('vQo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(x){}vReset();V[vAsk]=b.dataset.vq;vNext()});
 let vT=0;$('vTxt').addEventListener('change',()=>{const v=$('vTxt').value.trim();if(v)vHandle(v)});
 $('frmV').addEventListener('submit',e=>{
@@ -1179,6 +1211,62 @@ $('frmV').addEventListener('submit',e=>{
   const pre={voice:1,art:V.art,teil:V.teil,g:V.g,datum:V.datum||today(),ort:V.ort,anz:V.anz,preis:V.preis};
   vClose();openForm(null,pre);
 });
+
+/* ---------- Inventur einer Truhe: vorlesen oder abhaken ---------- */
+let IV={ort:null,ok:new Set(),neu:[]};
+function ivOpen(){
+  $('iv1').hidden=false;$('iv2').hidden=true;$('ivT').textContent='Inventur';
+  const last=(STORE.meta.inv||{});
+  $('ivOrt').innerHTML=ORTE.map(o=>{const n=[...items.values()].filter(x=>!x.raus&&x.ort===o).length;return `<button type="button" class="chip" data-io="${esc(o)}">${esc(nm(o))} · ${n} Beutel${last[o]?' · zuletzt '+datum(last[o]):''}</button>`}).join('');
+  $('dlgI2').showModal();
+}
+const ivBag=()=>[...items.values()].filter(x=>!x.raus&&x.ort===IV.ort).sort((a,b)=>(order(a.art)-order(b.art))||(TEILE.indexOf(a.teil)-TEILE.indexOf(b.teil))||((a.datum||'')<(b.datum||'')?-1:1));
+function ivRender(){
+  const l=ivBag(),n=l.filter(x=>IV.ok.has(x.id)).length;
+  $('ivSt').textContent=`${n} von ${l.length} Beuteln gefunden`;
+  $('ivL').innerHTML=l.map(x=>{const w=wInfo(x),f=IV.ok.has(x.id);return `<div class="ivr"><div class="main"><span class="t">${esc(x.art)} · ${esc(x.teil)}${w.g?' · '+(w.s==='eingetragen'?'':'≈')+kg(w.g)+' kg':''}</span><span class="m">${datum(x.datum)}${x.notiz?' · '+esc(x.notiz):''}</span></div><button type="button" data-iv="${esc(x.id)}" aria-pressed="${f}">${f?'✓ Gefunden':'Offen'}</button></div>`}).join('')||'<p class="m">Keine Beutel in dieser Truhe.</p>';
+  $('ivNeu').hidden=!IV.neu.length;
+  $('ivNeuL').innerHTML=IV.neu.map((o,i)=>`<div class="ivr"><div class="main"><span class="t">${esc([o.art,o.teil].filter(Boolean).join(' · ')||o.txt)}${o.g?' · '+kg(o.g)+' kg':''}</span></div><button type="button" data-ivn="${i}">Einlagern</button></div>`).join('');
+}
+function ivTeile(raw){
+  /* Text in einzelne Beutel teilen: Komma, Punkt, „und“, „dann“, neue Zeile */
+  const seg=String(raw||'').split(/[,;\n]+|\.\s+|\s+(?:und|dann|plus|weiter)\s+/i).map(x=>x.trim()).filter(Boolean);
+  const out=[];let art=null;
+  for(const g of seg){const o=vParse(g);const nm1=vNorm(g).match(/^ (\d{1,2}) /)||(' '+g.toLowerCase()+' ').match(/^ (zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn) /);if(nm1&&!o.anz)o.anz=+nm1[1]||ZAHL[nm1[1]];if(o.art)art=o.art;else if(art&&o.teil)o.art=art;if(o.art||o.teil)out.push({...o,txt:g})}
+  return out;
+}
+function ivUebernehmen(){
+  const t=$('ivTxt').value.trim();if(!t)return;
+  const l=ivBag();let treffer=0;
+  for(const o of ivTeile(t)){
+    const anz=Math.max(1,Math.min(20,o.anz||1));
+    for(let k=0;k<anz;k++){
+      let c=l.filter(x=>!IV.ok.has(x.id)&&(!o.art||x.art===o.art)&&(!o.teil||x.teil===o.teil||(o.teil==='Keule'&&KTEILE.includes(x.teil))));
+      if(o.g)c.sort((a,b)=>Math.abs((wInfo(a).g||0)-o.g)-Math.abs((wInfo(b).g||0)-o.g));
+      if(c.length){IV.ok.add(c[0].id);treffer++}else{IV.neu.push(o)}
+    }
+  }
+  $('ivTxt').value='';ivRender();toast(treffer?`${treffer} Beutel abgehakt`:'Nichts Passendes gefunden');
+}
+$('invBtn').addEventListener('click',ivOpen);
+$('ivX').addEventListener('click',()=>$('dlgI2').close());
+$('frmI2').addEventListener('submit',e=>e.preventDefault());
+$('frmI2').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.io){IV={ort:d.io,ok:new Set(),neu:[]};$('iv1').hidden=true;$('iv2').hidden=false;$('ivEnd').hidden=true;$('ivFertig').hidden=false;$('ivT').textContent='Inventur '+nm(d.io);ivRender();$('ivTxt').focus()}
+  else if(d.iv){if(IV.ok.has(d.iv))IV.ok.delete(d.iv);else IV.ok.add(d.iv);ivRender()}
+  else if(d.ivn!==undefined){const o=IV.neu[+d.ivn];IV.neu.splice(+d.ivn,1);$('dlgI2').close();openForm(null,{art:o.art,teil:o.teil,g:o.g,ort:IV.ort,datum:o.datum})}
+  else if(b.id==='ivGo')ivUebernehmen();
+  else if(b.id==='ivFertig'){
+    const off=ivBag().filter(x=>!IV.ok.has(x.id));
+    STORE.meta.inv={...(STORE.meta.inv||{}),[IV.ort]:today()};persist();
+    if(!off.length){$('dlgI2').close();toast('Inventur fertig – alles da');return}
+    $('ivEndT').textContent=`${off.length} ${off.length===1?'Beutel':'Beutel'} nicht gefunden`;$('ivEnd').hidden=false;$('ivFertig').hidden=true;$('ivEnd').scrollIntoView({block:'center'});
+  }
+  else if(b.id==='ivRaus'){const off=ivBag().filter(x=>!IV.ok.has(x.id)).map(x=>x.id);const t=today();for(const id of off)setRaus(id,t);$('dlgI2').close();toast(`${off.length} Beutel als entnommen gebucht`,()=>{for(const id of off)setRaus(id,null)})}
+  else if(b.id==='ivLass'){$('dlgI2').close();toast('Inventur fertig – nichts geändert')}
+});
+$('ivTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ivUebernehmen()}});
 
 render();
 
