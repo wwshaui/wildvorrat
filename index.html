@@ -20,6 +20,7 @@
 :root.dark{color-scheme:dark;--bg:#11160f;--ink:#edf1ea;--mut:#a2ad9e;--line:#2f3a2b;--card:#1b2318;--note:#2b1d12;--red:#ff8a80;--band:#1c2a1e}
 @media (prefers-color-scheme:dark){:root:not(.light){color-scheme:dark;--bg:#11160f;--ink:#edf1ea;--mut:#a2ad9e;--line:#2f3a2b;--card:#1b2318;--note:#2b1d12;--red:#ff8a80}}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
@@ -28,6 +29,8 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 .dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+dialog .chip{padding:0 13px;letter-spacing:-.01em}
+.opts .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{flex:none;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -128,16 +131,21 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <style>
 dialog{width:100%;max-width:560px;max-height:94vh;overflow:auto;margin:auto auto 0;border:0;border-radius:16px 16px 0 0;padding:0;background:var(--bg);color:var(--ink)}
 @media(min-width:600px){dialog{margin:auto;border-radius:16px}}
+/* Knopfleiste bleibt beim Scrollen unten sichtbar */
+.fbar{position:sticky;bottom:0;z-index:2;margin:16px -16px -20px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.fbar .save,.fbar .ghost{margin:0;height:54px}
+.fbar .ghost{font-size:16px;line-height:1.1;padding:0 6px}
+.fbar.one{grid-template-columns:1fr}
 dialog::backdrop{background:rgba(10,14,10,.55)}
 form{padding:16px 16px 20px}
 .fh{display:flex;justify-content:space-between;align-items:center}
 .fh h2{font-size:32px}
 .x{width:44px;height:44px;border:0;background:none;font-size:28px;line-height:1}
-fieldset{border:0;padding:0;margin:14px 0 0}
-legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
+fieldset{border:0;padding:0;margin:12px 0 0}
+legend,.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px;padding:0}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .in{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
 .step{display:flex;align-items:center;gap:8px}
 .step button{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:24px;line-height:1}
 .step output{min-width:2ch;text-align:center;font:700 28px/1 "Barlow Condensed",sans-serif}
@@ -168,9 +176,9 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
     <div><label class="l" for="not">Notiz</label><input class="in" id="not" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
     <div><label class="l" for="preis">Preis je Beutel (€)</label><input class="in" id="preis" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
   </div>
-  <button class="save" id="save" type="submit">Einlagern</button>
-  <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächster Beutel</button>
   <button class="del" id="del" type="button" hidden>Löschen</button>
+  <div class="fbar"><button class="save" id="save" type="submit">Einlagern</button>
+  <button class="ghost" id="saveNext" type="button">Einlagern &amp; nächster Beutel</button></div>
 </form></dialog>
 
 <style>
@@ -246,8 +254,8 @@ legend,.l{display:block;font-weight:600;font-size:15px;margin-bottom:6px;padding
 <style>
 .pr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .drow{margin-top:14px}
-.dsel{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,1fr);gap:8px}
-.dsel select{padding:0 8px}
+.dsel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:6px}
+.dsel select{padding:0 4px 0 8px;letter-spacing:-.01em}
 .kz{height:auto;min-height:44px;padding:8px 14px;margin:2px 0 6px;text-align:start;line-height:1.25;border-radius:12px}
 .pr .n{flex:1;font-weight:600;font-size:17px}
 .pr .n small{display:block;color:var(--mut);font-weight:400;font-size:14px}
@@ -305,8 +313,8 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
     <button type="button" class="ghost" id="rwReset">Standardwerte wiederherstellen</button>
   </details>
   <div style="margin-top:14px"><label class="l" for="sNot">Notiz (optional)</label><input class="in" id="sNot" placeholder="z. B. Bock 12.10." maxlength="80" autocomplete="off"></div>
-  <button class="save" id="sSave" type="submit">Einlagern</button>
   <p class="hint">Beutelgewicht = Gewicht aufgebrochen × Anteil des Teilstücks. Ohne Gewicht aufgebrochen zeigt die App hier keine kg. Standard Rehwild und andere Wildarten: Rücken 7,7 %, Keule je 8,75 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,4 % (1,4 kg je Keule bei 16 kg). Standard Schwarzwild: Rücken 8,3 %, Keule je 4,9 %, Blatt je 3,7 %, Nacken mit Rippen und Bauch 8,8 % (1,7 kg je Keule bei 35 kg), abgeleitet aus einem Verteilungsschlüssel mit Knochen. Bitte mit eigenen Werten prüfen. Bei zerlegten Keulen verteilt die App das Keulengewicht gleichmäßig auf die Teile.</p>
+  <div class="fbar one"><button class="save" id="sSave" type="submit">Einlagern</button></div>
 </form></dialog>
 
 <dialog id="dlgT"><form id="frmT">
@@ -341,7 +349,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <fieldset><legend class="big">Vorschlag bei „Stück zerwirkt“</legend>
   <div id="zRows"></div></fieldset>
   </details>
-  <button class="save" type="submit">Speichern</button>
+  <div class="fbar one"><button class="save" type="submit">Speichern</button></div>
   <button type="button" class="ghost" id="fbT" style="margin-top:12px">Feedback zur App geben</button>
 </form></dialog>
 
@@ -434,7 +442,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.20';
+const VERSION='0.21';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -785,7 +793,7 @@ $('frmS').addEventListener('submit',e=>{
   toast(`${c.bags} Beutel eingelagert`+(KLEIN.includes(S.art)?'':` · ${c.pct} % verwertet`));
 });
 
-const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const MONL=['Jan.','Feb.','März','April','Mai','Juni','Juli','Aug.','Sept.','Okt.','Nov.','Dez.'];
 function dsel(id){return document.querySelector('.dsel[data-for="'+id+'"]').querySelectorAll('select')}
 function dselInit(id){
   const [d,m,y]=dsel(id),Y=new Date().getFullYear();
@@ -867,8 +875,11 @@ $('frmT').addEventListener('click',e=>{
   else if(b.dataset.zm!==undefined){const i=+b.dataset.zm;TZ[i]=Math.max(0,TZ[i]-1);$('z'+i).textContent=TZ[i]}
   else if(b.dataset.zp!==undefined){const i=+b.dataset.zp;TZ[i]=Math.min(9,TZ[i]+1);$('z'+i).textContent=TZ[i]}
 });
+$('frmT').addEventListener('change',e=>{if(e.target.matches('input[data-ti],input[data-ai],input[data-am]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 $('frmT').addEventListener('submit',e=>{
   e.preventDefault();
+  try{document.activeElement&&document.activeElement.blur()}catch(x){}
+  for(const el of $('frmT').querySelectorAll('input[data-ti],input[data-ai],input[data-am]'))el.dispatchEvent(new Event('input',{bubbles:true}));
   const l=TD.map(t=>({id:t.id,n:t.n.trim().slice(0,30)||'Truhe'}));if(!l.length)return;
   setTru(l);write('tru',()=>truRef?truRef.set({list:l}):null);
   const arts=[],seen=new Set(),nRW={...RW},hb={};
@@ -1112,6 +1123,7 @@ $('frmW').addEventListener('click',e=>{
 });
 $('frmW').addEventListener('submit',e=>{
   e.preventDefault();
+  for(const el of $('frmW').querySelectorAll('input[data-wi]'))wT[+el.dataset.wi].n=el.value;
   if(wStep===1&&!wT.some(t=>t.n.trim())){wT[0].n='Gefriertruhe';wTru()}
   if(wStep===2&&!wA.length)return;
   if(wStep<3){wStep++;wShow();return}
