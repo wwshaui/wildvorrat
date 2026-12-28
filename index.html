@@ -446,7 +446,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.22';
+const VERSION='0.23';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -1169,7 +1169,8 @@ function vState(txt,on){$('vSt').textContent=txt;vMic(!!on)}
 /* Mikrofon: 1x tippen = Start, nochmal tippen = Stopp. Start immer direkt im Antippen (iPhone verlangt das). */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* iPhone: Mikrofon der Web-App nimmt ab der 2. Aufnahme oft nichts auf (iOS-Fehler) → Tastatur-Spracheingabe */
-let vBusy=false,vWd=0,vTo=0,vAs=0,vKb=IOS;
+/* Gleicher Ablauf auf iPhone und Android: Spracheingabe über das Mikrofon der Tastatur */
+let vBusy=false,vWd=0,vTo=0,vAs=0,vKb=true;
 function vReset(){clearTimeout(vWd);clearTimeout(vTo);clearTimeout(vAs);const r=vRec;vRec=null;vBusy=false;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort()}catch(e){}}vMic(false)}
 function vStop(){if(!vRec){vReset();return}try{vRec.stop()}catch(e){}vState('Wird ausgewertet …');clearTimeout(vWd);const r=vRec;vWd=setTimeout(()=>{if(vRec===r){const t=$('vTxt').value.trim();vReset();if(t)vHandle(t);else vState('Mikrofon antippen und sprechen')}},1800)}
 function vStart(){
