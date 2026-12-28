@@ -47,8 +47,8 @@ h1{font-size:44px}
 .stat small{color:#c4cbbe;font-size:14px}
 .split{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px;font-size:20px;color:#e6e9e1}
 .split b{color:var(--acc);font-weight:700}
-.hb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.tedit{height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:none;color:#f3f1ea;font-weight:600}
+.hb{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tedit{height:40px;padding:0 11px;font-size:16px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:none;color:#f3f1ea;font-weight:600}
 .bst{margin:8px 0 0;font-size:14px;color:#c4cbbe}
 .bst.warn{color:var(--acc);font-weight:600}
 .lege{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:14px;font-size:14px;color:#c4cbbe}
@@ -74,7 +74,11 @@ h1{font-size:44px}
 <style>
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0 8px}
 .q{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
+.bar .chip{height:38px;padding:0 12px;font-size:15px;letter-spacing:-.01em}
+/* Truhen und Wildarten umbrechen statt abschneiden; Teilstücke wischen, rechts ausgeblendet */
+#fOrt,#fArt{flex-wrap:wrap;overflow:visible}
+#fTeil{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:28px}
 .note{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--note);font-size:15px}
 </style>
 <div class="bar"><div class="wrap">
@@ -100,7 +104,7 @@ main{padding:4px 16px 130px}
 .wn{white-space:nowrap}
 .tag{display:inline-block;padding:0 8px;border-radius:6px;background:var(--acc);color:var(--on);font-size:13px;font-weight:600;margin-left:8px;vertical-align:2px}
 .tag.soft{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px var(--acc)}
-.out{flex:none;height:44px;min-width:72px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:none;font-weight:600}
+.out{flex:none;height:44px;min-width:72px;padding:0 11px;border-radius:10px;border:2px solid var(--ink);background:none;font-weight:600}
 .out:hover{background:var(--ink);color:var(--bg)}
 .empty{padding:56px 0;text-align:center;color:var(--mut);font-size:17px}
 details{margin-top:40px;border-top:1px solid var(--line);padding-top:6px}
@@ -442,7 +446,7 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.21';
+const VERSION='0.22';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
@@ -544,7 +548,7 @@ function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 function row(x){
   const w=wInfo(x),dz=due(x);
   const meta=[datum(x.datum),esc(wo(x)),x.preis>0?esc(eur(x.preis)):'',esc(x.notiz)].filter(Boolean).join(' · ');
-  return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${w.g?' · <span class="wn">'+(w.s==='eingetragen'?'':'≈')+kg(w.g)+' kg<small class="ws">'+w.s+'</small></span>':''}${dz===2?'<span class="tag">zuerst verbrauchen</span>':dz===1?'<span class="tag soft">bald verbrauchen</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Entnehmen</button></div>`;
+  return `<div class="row"><i class="dot" style="background:${COL[ci(jj(x.datum))]}" title="Jagdjahr ${jjName(jj(x.datum))}"></i><button class="main" data-e="${esc(x.id)}"><span class="t">${esc(x.teil)}${w.g?' · <span class="wn">'+(w.s==='eingetragen'?'':'≈')+kg(w.g)+' kg'+(w.s==='eingetragen'?'':'<small class="ws">'+w.s+'</small>')+'</span>':''}${dz===2?'<span class="tag">zuerst verbrauchen</span>':dz===1?'<span class="tag soft">bald verbrauchen</span>':''}</span><span class="m">${meta}</span></button><button class="out" data-o="${esc(x.id)}">Entnehmen</button></div>`;
 }
 
 function render(){
@@ -566,18 +570,18 @@ function render(){
   const os=ORTE.filter(o=>pool.some(x=>x.ort===o));
   if(fOrt!=='Alle'&&!os.includes(fOrt))fOrt='Alle';
   $('fOrt').hidden=!os.length;
-  $('fOrt').innerHTML=os.length?['Alle',...os].map(o=>`<button class="chip" data-g="${esc(o)}" aria-pressed="${o===fOrt}">${o==='Alle'?(ORTE.length===2?'Beide Truhen ':'Alle Truhen ')+pool.length:esc(nm(o))+' '+pool.filter(x=>x.ort===o).length}</button>`).join(''):'';
+  $('fOrt').innerHTML=os.length?['Alle',...os].map(o=>`<button class="chip" data-g="${esc(o)}" aria-pressed="${o===fOrt}">${o==='Alle'?'Alle '+pool.length:esc(nm(o))+' '+pool.filter(x=>x.ort===o).length}</button>`).join(''):'';
   const inO=pool.filter(x=>fOrt==='Alle'||x.ort===fOrt);
   const arts=[...new Set(inO.map(x=>x.art))].sort((a,b)=>order(a)-order(b));
   if(fArt!=='Alle'&&!arts.includes(fArt))fArt='Alle';
-  $('fArt').innerHTML=arts.length?['Alle',...arts].map(a=>`<button class="chip" data-a="${esc(a)}" aria-pressed="${a===fArt}">${a==='Alle'?'Alle Wildarten '+inO.length:esc(a)+' '+inO.filter(x=>x.art===a).length}</button>`).join(''):'';
+  $('fArt').innerHTML=arts.length?['Alle',...arts].map(a=>`<button class="chip" data-a="${esc(a)}" aria-pressed="${a===fArt}">${a==='Alle'?'Alle '+inO.length:esc(a)+' '+inO.filter(x=>x.art===a).length}</button>`).join(''):'';
 
   const inA=inO.filter(x=>fArt==='Alle'||x.art===fArt);
   const tOrd=t=>{const i=TEILE.indexOf(t);return i<0?99:i};
   const tls=[...new Set(inA.map(x=>x.teil))].sort((a,b)=>tOrd(a)-tOrd(b)||String(a).localeCompare(String(b)));
   if(fTeil!=='Alle'&&!tls.includes(fTeil))fTeil='Alle';
   $('fTeil').hidden=tls.length<2&&fTeil==='Alle';
-  $('fTeil').innerHTML=tls.length?['Alle',...tls].map(t=>`<button class="chip" data-tf="${esc(t)}" aria-pressed="${t===fTeil}">${t==='Alle'?'Alle Teilstücke '+inA.length:esc(t)+' '+inA.filter(x=>x.teil===t).length}</button>`).join(''):'';
+  $('fTeil').innerHTML=tls.length?['Alle',...tls].map(t=>`<button class="chip" data-tf="${esc(t)}" aria-pressed="${t===fTeil}">${t==='Alle'?'Alle '+inA.length:esc(t)+' '+inA.filter(x=>x.teil===t).length}</button>`).join(''):'';
 
   const ql=q.trim().toLowerCase();
   const vis=inA.filter(x=>(fTeil==='Alle'||x.teil===fTeil)&&(!ql||[x.art,x.teil,x.notiz,wo(x)].join(' ').toLowerCase().includes(ql)))
