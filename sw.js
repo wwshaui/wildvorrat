@@ -1,6 +1,8 @@
 // Wildvorrat: hält die App-Dateien vor, damit sie auch ohne Netz an der Truhe startet.
-const CACHE = 'wildvorrat-v1';
-const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
+const CACHE = 'wildvorrat-v2';
+const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png',
+  './fonts/barlow-400.woff2', './fonts/barlow-500.woff2', './fonts/barlow-600.woff2',
+  './fonts/barlow-condensed-600.woff2', './fonts/barlow-condensed-700.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

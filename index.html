@@ -12,10 +12,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
 :root{color-scheme:light;--bg:#fff;--ink:#17201a;--mut:#566359;--line:#e1e5de;--card:#f3f5f0;--note:#fff0e6;--red:#b42318;--band:#1c2a1e;--acc:#ff6b1a;--on:#1a1208}
 :root.dark{color-scheme:dark;--bg:#11160f;--ink:#edf1ea;--mut:#a2ad9e;--line:#2f3a2b;--card:#1b2318;--note:#2b1d12;--red:#ff8a80;--band:#1c2a1e}
 @media (prefers-color-scheme:dark){:root:not(.light){color-scheme:dark;--bg:#11160f;--ink:#edf1ea;--mut:#a2ad9e;--line:#2f3a2b;--card:#1b2318;--note:#2b1d12;--red:#ff8a80}}
@@ -109,9 +111,20 @@ main{padding:4px 16px 130px}
 .empty{padding:56px 0;text-align:center;color:var(--mut);font-size:17px}
 details{margin-top:40px;border-top:1px solid var(--line);padding-top:6px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.home{display:flex;align-items:flex-start;gap:8px}
+.home>div{flex:1}
+.home p{margin:4px 0 0}
+.home .x{flex:none;margin:-8px -8px 0 0}
 .out:disabled{opacity:.4;cursor:default;background:none;color:inherit}
 </style>
 <main class="wrap">
+  <div class="note home" id="home" hidden>
+    <div><b>Besser vom Home-Bildschirm starten</b>
+      <p id="homeI" hidden>Safari kann deine Daten sonst löschen, wenn du die App länger nicht öffnest. So geht’s: Teilen-Symbol (Quadrat mit Pfeil, evtl. erst „…“) → „Zum Home-Bildschirm“ → „Hinzufügen“.</p>
+      <p id="homeA" hidden>So geht’s in Chrome: Menü <b>⋮</b> → „Zum Startbildschirm hinzufügen“ oder „App installieren“.</p>
+      <p id="homeD" hidden></p></div>
+    <button type="button" class="x" id="homeX" aria-label="Hinweis schließen">×</button>
+  </div>
   <div id="list"><p class="empty">Wird geladen …</p></div>
   <details><summary id="histSum">Entnommen</summary><div id="histList"></div></details>
 </main>
@@ -243,10 +256,15 @@ legend,.l{display:block;font-weight:600;font-size:14px;margin-bottom:5px;padding
 <dialog id="dlgScan"><form id="frmScan">
   <div class="fh"><h2>Etikett scannen</h2><button type="button" class="x" id="scanX" aria-label="Schließen">×</button></div>
   <div class="scan">
-        <ol class="steps">
+        <ol class="steps" id="scanI">
       <li>Ins Feld tippen, dann <b>nochmal</b> ins Feld tippen.</li>
       <li>Im Menü <b>„AutoFill“ → „Text scannen“</b> wählen.</li>
       <li>Kamera auf die Beschriftung halten → <b>„Einsetzen“</b>.</li>
+    </ol>
+    <ol class="steps" id="scanA" hidden>
+      <li><b>Google Lens</b> öffnen und die Beschriftung fotografieren.</li>
+      <li>Text markieren → <b>„Kopieren“</b>.</li>
+      <li>Zurück zu Wildvorrat und unten auf <b>„Text aus der Kamera-App einfügen“</b> tippen.</li>
     </ol>
     <textarea class="in ta" id="scan" rows="2" placeholder="Hier tippen" autocomplete="off"></textarea>
     <button type="button" class="ghost" id="paste">Text aus der Kamera-App einfügen</button>
@@ -416,6 +434,15 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
   <p class="hint">Öffnet das Teilen-Menü: WhatsApp, Nachrichten oder eine andere App wählen und an die Person schicken, von der du die App hast. Du siehst alles, bevor du sendest.</p>
 </form></dialog>
 
+<dialog id="dlgD"><div class="ib">
+  <h2>Daten nicht lesbar</h2>
+  <p class="note" id="dTxt"></p>
+  <button type="button" class="save" id="dLad">Sicherung laden</button>
+  <div id="dConf"></div>
+  <button type="button" class="ghost" id="dDat">Unlesbare Daten als Datei sichern</button>
+  <button type="button" class="del" id="dNeu">Ohne Sicherung leer anfangen</button>
+</div></dialog>
+
 <style>
 .wz p{margin:10px 0 0}
 .wz .steps{margin-top:10px;font-size:16px}
@@ -446,16 +473,31 @@ legend.big{font:700 24px/1.15 "Barlow Condensed",sans-serif;margin:10px 0 4px}
 
 <script>
 {
-const VERSION='0.24';
+const VERSION='0.25';
 /* ---------- Speicher im Handy (ersetzt den Claude-Speicher) ---------- */
 const KEY='wildvorrat-v1';
 let STORE={};
 let ungespeichert=false;
+/* Nicht lesbarer Inhalt von KEY. Solange gesetzt, schreibt persist() nichts */
+let defekt='',gerettet=false;
+function aufheben(){
+  const K=KEY+'-defekt';
+  try{
+    /* Frühere Rohdaten nicht überschreiben */
+    if(!Object.keys(localStorage).some(k=>k.startsWith(K)&&localStorage.getItem(k)===defekt))localStorage.setItem(localStorage.getItem(K)===null?K:K+'-'+Date.now(),defekt);
+    gerettet=true;
+  }catch(e){}
+}
 /* Vor jedem Schreiben neu lesen, sonst überschreibt ein zweites Fenster die Beutel des ersten */
 function laden(){
   if(ungespeichert)return;
-  try{STORE=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){STORE={}}
-  for(const k of ['pakete','einst','meta'])if(!STORE[k]||typeof STORE[k]!=='object')STORE[k]={};
+  let roh='';
+  try{roh=localStorage.getItem(KEY)||''}catch(e){}
+  const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),teile=['pakete','einst','meta'];
+  try{STORE=JSON.parse(roh||'{}')||{}}catch(e){STORE=null}
+  defekt=obj(STORE)&&teile.every(k=>STORE[k]==null||obj(STORE[k]))?'':roh;
+  if(defekt){STORE={};aufheben()}
+  for(const k of teile)if(!STORE[k])STORE[k]={};
 }
 laden();
 {let mig=false;for(const v of Object.values(STORE.pakete)){if(!v)continue;if(v.teil==='Hals'){v.teil='Nacken';mig=true}if(v.teil==='Hack'){v.teil='Hackfleisch';mig=true}if(v.teil==='Wurst'){v.teil='Wurstfleisch';mig=true}if(v.art==='Reh'){v.art='Rehwild';mig=true}}
@@ -468,7 +510,7 @@ laden();
  if(mig)try{localStorage.setItem(KEY,JSON.stringify(STORE))}catch(e){}}
 const subs={col:[],doc:{}};
 const clone=v=>JSON.parse(JSON.stringify(v));
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(STORE));ungespeichert=false;return true}catch(e){ungespeichert=true;msg('Speichern im Handy hat nicht geklappt. Bitte jetzt sichern.');return false}}
+function persist(){if(defekt){zeigDefekt();return false}try{localStorage.setItem(KEY,JSON.stringify(STORE));ungespeichert=false;return true}catch(e){ungespeichert=true;msg('Speichern im Handy hat nicht geklappt. Bitte jetzt sichern.');return false}}
 function changed(){STORE.meta.geaendert=Date.now();persist();renderBak()}
 function emitCol(){const docs=Object.entries(STORE.pakete).map(([id,v])=>({id,exists:true,data:()=>v,metadata:{fromCache:false}}));for(const f of subs.col)f({docs,metadata:{fromCache:false}})}
 function emitDoc(k){const has=Object.prototype.hasOwnProperty.call(STORE.einst,k);for(const f of subs.doc[k]||[])f({exists:has,data:()=>has?STORE.einst[k]:undefined,metadata:{fromCache:false}})}
@@ -558,6 +600,7 @@ function row(x){
 
 function render(){
   const all=[...items.values()];
+  $('homeD').hidden=!all.length;
   const inn=all.filter(x=>!x.raus);
   $('sPak').textContent=inn.length;
   $('sKg').textContent=kg(sum(inn));
@@ -705,7 +748,7 @@ $('frmScan').addEventListener('submit',e=>{e.preventDefault();clearTimeout(scanT
 $('scan').addEventListener('input',()=>{clearTimeout(scanT);scanT=setTimeout(applyScan,350)});
 $('paste').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(!t||!t.trim()){toast('Zwischenablage ist leer');return}$('scan').value=t;applyScan()}
-  catch(e){toast('Einfügen nicht erlaubt – lang ins Feld tippen → „Einsetzen“')}
+  catch(e){toast('Einfügen nicht erlaubt – lang ins Feld tippen → '+(IOS?'„Einsetzen“':'„Einfügen“'))}
 });
 
 let S={art:'Rehwild',ort:'Stand',rows:[]};
@@ -1008,6 +1051,22 @@ function renderBak(){
   $('bst').textContent=t;$('bst').classList.toggle('warn',w);
   $('bInfo').textContent=t;
 }
+/* ---------- Gespeicherte Daten nicht lesbar: alles sperren, bis der Nutzer entscheidet ---------- */
+let neuArm=false;
+function zeigDefekt(){
+  $('dTxt').textContent='Die Beutel in diesem Handy lassen sich nicht lesen. Es wurde nichts gelöscht. '+(gerettet?'Die Rohdaten sind aufgehoben. Bitte lade deine letzte Sicherung.':'Bitte zuerst die unlesbaren Daten als Datei sichern.');
+  $('dLad').disabled=$('dNeu').disabled=!gerettet;
+  $('dConf').append($('bConf'));
+  if(!$('dlgD').open)$('dlgD').showModal();
+}
+$('dlgD').addEventListener('cancel',e=>e.preventDefault());
+$('dlgD').addEventListener('close',()=>{if(defekt)zeigDefekt()});
+$('dLad').addEventListener('click',()=>$('bFile').click());
+$('dDat').addEventListener('click',async()=>{if(await teilen(new File([defekt],'Wildvorrat-unlesbar-'+today()+'.txt',{type:'text/plain'}))){gerettet=true;zeigDefekt();toast('Datei erstellt')}});
+$('dNeu').addEventListener('click',()=>{
+  if(!neuArm){neuArm=true;$('dNeu').textContent='Wirklich leer anfangen? Nochmal tippen';return}
+  localStorage.removeItem(KEY);location.reload();
+});
 async function sichern(){
   laden();
   const name='Wildvorrat-'+today()+'.json';
@@ -1029,6 +1088,7 @@ $('bFile').addEventListener('change',async e=>{
   try{
     const d=JSON.parse(await f.text());
     if(d&&d.app==='Wildvorrat'&&d.typ==='nachtrag'&&Array.isArray(d.pakete)){
+      if(defekt){toast('Das ist ein Nachtrag – bitte zuerst eine Sicherung laden');return}
       const s30=(v,def)=>{v=typeof v==='string'?v.trim().slice(0,30):'';return v||def};
       const l=d.pakete.filter(x=>x&&typeof x==='object').map(x=>({art:(a=>a==='Reh'?'Rehwild':a)(s30(x.art,'Sonstiges')),teil:(t=>({Hals:'Nacken',Hack:'Hackfleisch',Wurst:'Wurstfleisch'})[t]||t)(s30(x.teil,'Sonstiges')),g:typeof x.kg==='number'&&x.kg>0?Math.round(x.kg*1000):0,datum:typeof x.datum==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.datum)?x.datum:today(),truhe:typeof x.truhe==='string'?x.truhe:'',notiz:typeof x.notiz==='string'?x.notiz.slice(0,80):'',preis:typeof x.preis==='number'&&x.preis>0?Math.round(x.preis*100)/100:0}));
       if(!l.length)throw 0;
@@ -1038,7 +1098,7 @@ $('bFile').addEventListener('change',async e=>{
     }
     if(!d||d.app!=='Wildvorrat'||!d.pakete||typeof d.pakete!=='object')throw 0;
     const p={};for(const [k,v] of Object.entries(d.pakete))if(v&&typeof v==='object'&&!Array.isArray(v))p[String(k)]=v;
-    const ei=d.einst&&typeof d.einst==='object'?d.einst:{};
+    const ei=d.einst&&typeof d.einst==='object'&&!Array.isArray(d.einst)?d.einst:{};
     pend={pakete:p,einst:ei};pendAdd=null;$('bYes').textContent='Alle Daten ersetzen';
     const drin=Object.values(p).filter(x=>!x.raus).length;
     $('bConfT').textContent=`Sicherung${d.datum?' vom '+tsDatum(d.datum):''}: ${drin} Beutel drin, ${Object.keys(p).length} Einträge insgesamt. Alle Daten in diesem Handy werden dadurch ersetzt.`;
@@ -1057,8 +1117,9 @@ $('bYes').addEventListener('click',()=>{
     toast(`${n} Beutel hinzugefügt – bitte jetzt sichern`);return;
   }
   if(!pend)return;
+  defekt='';
   STORE.pakete=pend.pakete;STORE.einst=pend.einst;STORE.meta={gesichert:Date.now(),geaendert:Date.now()-1};
-  if(persist())location.reload();
+  if(persist())location.reload();else toast('Speichern im Handy hat nicht geklappt, nichts wurde ersetzt');
 });
 
 /* ---------- Liste als Tabelle (CSV, für Excel) ---------- */
@@ -1349,9 +1410,18 @@ render();
     items=m;loaded=true;
     render();
   });
-  addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;laden();for(const k in subs.doc)emitDoc(k);emitCol();renderBak()});
+  addEventListener('storage',e=>{if(e.key!==KEY)return;if(defekt){location.reload();return}if(!e.newValue)return;laden();if(defekt){zeigDefekt();return}for(const k in subs.doc)emitDoc(k);emitCol();renderBak()});
   renderBak();
-  if(!STORE.meta.setup&&!STORE.meta.info&&!Object.keys(STORE.pakete).length)setTimeout(openWizard,60);
+  const android=/Android/.test(navigator.userAgent);
+  $('scanI').hidden=!IOS;$('scanA').hidden=IOS;
+  let homeWeg=null;try{homeWeg=localStorage.getItem('wt-home')}catch(e){}
+  $('home').hidden=!!homeWeg||!(IOS||android)||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  $('homeI').hidden=!IOS;$('homeA').hidden=IOS;
+  /* Android teilt den Speicher meist mit Chrome, das iPhone nicht */
+  $('homeD').textContent='Du hast hier schon Beutel: erst oben „Sichern“ tippen. '+(IOS?'Dann in der neuen App unter Einstellungen → „Datei laden“ die Sicherung laden.':'Fehlen sie in der neuen App, dort unter Einstellungen → „Datei laden“ die Sicherung laden.');
+  $('homeX').addEventListener('click',()=>{$('home').hidden=true;try{localStorage.setItem('wt-home','1')}catch(e){}});
+  if(defekt)zeigDefekt();
+  else if(!STORE.meta.setup&&!STORE.meta.info&&!Object.keys(STORE.pakete).length)setTimeout(openWizard,60);
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

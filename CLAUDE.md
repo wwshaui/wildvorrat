@@ -14,12 +14,14 @@ Leitsatz: **„Erleichterung, kein Stress“.**
 
 - `index.html`: die ganze App (HTML, CSS, JavaScript), ohne Build und ohne Abhängigkeiten.
 - `sw.js`: Offline-Start, erst Netz, dann Speicher.
+- `fonts/`: Schriften, lokal statt von Google. Neue Dateien auch in `FILES` in `sw.js` eintragen.
 - `manifest.json`, `icon-*.png`: Installation auf dem Handy.
 
 ## Daten
 
 - Alles liegt nur im `localStorage` des Handys (`wildvorrat-v1`). Einzige Sicherung ist die Datei über „Sichern“.
 - Bestehende Daten und alte Sicherungen müssen nach jeder Änderung lesbar bleiben. Ändert sich das Format, beim Start umwandeln (siehe `mig` in `index.html`).
+- Ist der Speicher nicht lesbar, kommen die Rohdaten nach `wildvorrat-v1-defekt` und `persist()` schreibt nichts, bis der Nutzer eine Sicherung lädt oder leer anfängt.
 - Vor jedem Schreiben `laden()` aufrufen, sonst überschreiben sich zwei offene Fenster.
 
 ## Bei Änderungen
